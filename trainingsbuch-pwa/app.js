@@ -23,7 +23,7 @@ const ICON={
 const S={
   sessions:new Map(), plans:new Map(), loaded:{s:false,p:false},
   tab:(t=>t==='data'?'settings':t)(LS.get('tb_tab','log')), histFilter:'Alle', progEx:LS.get('tb_progEx',null), progMetric:null, progSel:null,
-  draft:LS.get('tb_draft',null), planEdit:null, exInfo:{}, rest:{}, timerOpen:null, vibOK:null, infoOpen:null, infoEdit:false, exMenu:null, swap:null, swapPending:null, showMeta:false, showNote:false, openSess:null, showTbl:false, confirm:null, imports:[], exportText:null, exportName:null, restore:null, rename:null, storageInfo:null, acc:{}, busy:false
+  draft:LS.get('tb_draft',null), planEdit:null, exInfo:{}, rest:{}, timerOpen:null, vibOK:null, infoOpen:null, infoEdit:false, exMenu:null, swap:null, swapPending:null, calY:null, calM:null, histDay:null, showMeta:false, showNote:false, openSess:null, showTbl:false, confirm:null, imports:[], exportText:null, exportName:null, restore:null, rename:null, storageInfo:null, acc:{}, busy:false
 };
 
 S.setSec=(v=>Number.isFinite(v)&&v>=10&&v<=180?Math.round(v):45)(Number(LS.get('tb_setsec',45)));   // geschätzte Dauer eines Satzes in Sekunden
@@ -351,11 +351,33 @@ function exCard(e,i,d){
   </div>`;
 }
 
+/* Monatskalender: Trainingstage grün, darin die Anzahl der Trainings. Respektiert den Einheiten-Filter. */
+function calHTML(list){
+  const now=new Date();if(S.calY==null){S.calY=now.getFullYear();S.calM=now.getMonth()}
+  const g=L.monthGrid(list,S.calY,S.calM,todayISO());
+  const title=new Date(S.calY,S.calM,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+  const isNow=S.calY===now.getFullYear()&&S.calM===now.getMonth();
+  const perWeek=g.trainings?fmtNum(Math.round(g.trainings/(g.daysInMonth/7)*10)/10):'0';
+  return `<section class="cal" aria-label="Kalender">
+    <div class="cal-head"><button class="cal-nav" data-act="calPrev" aria-label="Vorheriger Monat">‹</button><b>${esc(title)}</b><button class="cal-nav" data-act="calNext" aria-label="Nächster Monat">›</button></div>
+    <div class="cal-grid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span class="cal-wd">${d}</span>`).join('')}
+    ${g.weeks.flat().map(c=>`<button class="cal-day ${c.count?'has':''} ${c.today?'today':''} ${c.inMonth?'':'out'} ${S.histDay===c.date?'sel':''}" ${c.count?`data-act="calDay" data-date="${c.date}" aria-pressed="${S.histDay===c.date}"`:'disabled tabindex="-1"'} aria-label="${esc(fmtLong(c.date))}${c.count?': '+c.count+(c.count===1?' Training':' Trainings'):''}"><i>${c.day}</i>${c.count?`<b>${c.count}</b>`:''}</button>`).join('')}</div>
+    <div class="stats">
+      <div class="stat"><span class="lbl">Trainings</span><b>${g.trainings}</b></div>
+      <div class="stat"><span class="lbl">Trainingstage</span><b>${g.days}<small> / ${g.daysInMonth}</small></b></div>
+      <div class="stat"><span class="lbl">Pro Woche</span><b>${esc(perWeek)}</b></div>
+    </div>
+    ${isNow?'':'<div style="margin-top:10px"><button class="link" data-act="calToday">Zum aktuellen Monat</button></div>'}
+  </section>`;
+}
 function viewHist(){
   const all=sessionsDesc();
   const units=['Alle',...UNITS.filter(u=>all.some(s=>s.unit===u))];
-  const list=S.histFilter==='Alle'?all:all.filter(s=>s.unit===S.histFilter);
+  const byUnit=S.histFilter==='Alle'?all:all.filter(s=>s.unit===S.histFilter);
+  const list=S.histDay?byUnit.filter(s=>s.date===S.histDay):byUnit;
   return `<div class="chips" style="margin-bottom:14px">${units.map(u=>`<button class="chip ${u===S.histFilter?'on':''}" data-act="histFilter" data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</div>
+  ${S.loaded.s?calHTML(byUnit):''}
+  ${S.histDay?`<div class="dayfilter">Nur <b>${esc(fmtLong(S.histDay))}</b><button class="link" data-act="calDayClear">Alle zeigen</button></div>`:''}
   ${!S.loaded.s?'<p class="empty">Lade …</p>':list.length?`<div class="list">${list.map(sessionCard).join('')}</div>`:'<p class="empty">Noch keine Trainings in diesem Bereich.</p>'}`;
 }
 function sessionCard(s){
@@ -822,7 +844,11 @@ document.addEventListener('click',async ev=>{
     case 'discard':S.confirm='discard';render();break;
     case 'discardYes':{const wasEdit=d&&d.id;S.draft=null;T=null;unwake();lnCancel();S.confirm=null;persistDraft();if(wasEdit)S.tab='hist';render();break}
     case 'cancelConfirm':S.confirm=null;render();break;
-    case 'histFilter':S.histFilter=b.dataset.unit;render();break;
+    case 'histFilter':S.histFilter=b.dataset.unit;S.histDay=null;render();break;
+    case 'calPrev':case 'calNext':{const dm=a==='calPrev'?-1:1,dt=new Date(S.calY,S.calM+dm,1);S.calY=dt.getFullYear();S.calM=dt.getMonth();render();break}
+    case 'calToday':{const n=new Date();S.calY=n.getFullYear();S.calM=n.getMonth();render();break}
+    case 'calDay':S.histDay=S.histDay===b.dataset.date?null:b.dataset.date;render();break;
+    case 'calDayClear':S.histDay=null;render();break;
     case 'edit':if(S.draft&&S.draft.id!==b.dataset.id&&(S.draft.exercises.length||S.draft.note)){S.confirm='edit:'+b.dataset.id;render();break}editSession(b.dataset.id);break;
     case 'editYes':editSession(b.dataset.id);break;
     case 'del':S.confirm='del:'+b.dataset.id;render();break;

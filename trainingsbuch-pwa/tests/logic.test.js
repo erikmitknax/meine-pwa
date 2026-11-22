@@ -98,6 +98,22 @@ test('dur bleibt in Sicherung und Wiederherstellung erhalten und Unsinn wird ver
   assert.ok(!('dur' in L.parseBackup(mk(999999)).data.sessions.a));
 });
 
+test('monthGrid: Montag zuerst, Anzahl je Tag, Monatssummen zählen nur den Monat selbst', () => {
+  const ss = [{ date: '2026-11-03' }, { date: '2026-11-03' }, { date: '2026-11-17' }, { date: '2026-10-28' }, { date: '2026-12-01' }, { date: 'kaputt' }, null];
+  const g = L.monthGrid(ss, 2026, 10, '2026-11-22');   // Nov 2026 beginnt an einem Sonntag
+  assert.equal(g.weeks.length, 6); assert.ok(g.weeks.every(w => w.length === 7));
+  assert.equal(g.weeks[0][0].date, '2026-10-26'); assert.equal(g.weeks[0][6].date, '2026-11-01'); assert.equal(g.weeks[0][6].inMonth, true); assert.equal(g.weeks[0][0].inMonth, false);
+  const cell = d => g.weeks.flat().find(c => c.date === d);
+  assert.equal(cell('2026-11-03').count, 2); assert.equal(cell('2026-11-17').count, 1); assert.equal(cell('2026-11-04').count, 0);
+  assert.equal(cell('2026-10-28').count, 1, 'Tag des Vormonats im Raster wird mitgezählt');
+  assert.equal(cell('2026-12-01').count, 1);
+  assert.equal(cell('2026-11-22').today, true); assert.equal(g.weeks.flat().filter(c => c.today).length, 1);
+  assert.deepEqual([g.trainings, g.days, g.daysInMonth], [3, 2, 30], 'Summen nur für November');
+  const feb = L.monthGrid([], 2027, 1, '2026-11-22');   // Feb 2027 beginnt an einem Montag, 28 Tage = genau 4 Wochen
+  assert.equal(feb.weeks.length, 4); assert.equal(feb.weeks[0][0].date, '2027-02-01'); assert.deepEqual([feb.trainings, feb.days], [0, 0]);
+  assert.equal(L.monthGrid([], 2026, 11, '').weeks[0][0].date, '2026-11-30', 'Dezember 2026 beginnt an einem Dienstag');
+});
+
 test('niceTicks', () => {
   assert.deepEqual(L.niceTicks(0, 100, 4), [0, 25, 50, 75, 100]);
   const t = L.niceTicks(7, 7, 4); assert.ok(t[0] <= 6 && t[t.length - 1] >= 8);

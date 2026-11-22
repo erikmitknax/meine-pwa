@@ -87,6 +87,25 @@
     return null;
   }
 
+  /* ---------- Kalender (Verlauf) ---------- */
+  // Monatsraster, Woche beginnt am Montag. sessions: Liste von Trainings, today: 'JJJJ-MM-TT'.
+  // Je Tag steht die Anzahl der Trainings, trainings/days zählen nur Tage des Monats selbst.
+  function monthGrid(sessions, year, month0, today) {
+    const counts = {};
+    for (const s of sessions || []) if (s && isISODate(s.date)) counts[s.date] = (counts[s.date] || 0) + 1;
+    const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const dim = new Date(year, month0 + 1, 0).getDate();
+    const lead = (new Date(year, month0, 1).getDay() + 6) % 7;
+    const total = Math.ceil((lead + dim) / 7) * 7, cells = [];
+    for (let i = 0; i < total; i++) {
+      const d = new Date(year, month0, 1 - lead + i), date = iso(d);
+      cells.push({ date, day: d.getDate(), inMonth: d.getMonth() === month0, count: counts[date] || 0, today: date === today });
+    }
+    const weeks = []; for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+    const inM = cells.filter(c => c.inMonth);
+    return { weeks, daysInMonth: dim, trainings: inM.reduce((a, c) => a + c.count, 0), days: inM.filter(c => c.count > 0).length };
+  }
+
   /* ---------- Trainingsdauer (Satz fertig, Restzeit) ---------- */
   // exercises: Entwurf [{name, sets:[{done, at}]}], setSec: geschätzte Dauer eines Satzes in Sekunden
   // opt.rest(name) liefert die Pausenzeit der Übung, opt.restLeft die noch laufende Pause in Sekunden.
@@ -309,7 +328,7 @@
 
   return {
     UNITS, SLUG, esc, clone, pad, isObj, num, cleanW, todayISO, parseISO, isISODate, fmtLong, fmtDay, fmtShort, daysAgo, agoText, fmtNum, setStr,
-    weightKinds, defaultWMode, catalog, unitOf, lastFor, METRICS, niceTicks, estimateRemaining, trainingSpan, trainingDuration, fmtDur,
+    weightKinds, defaultWMode, catalog, unitOf, lastFor, METRICS, niceTicks, estimateRemaining, trainingSpan, trainingDuration, fmtDur, monthGrid,
     splitCSVLine, normKey, KEYMAP, parseDate, parseCSV, guessUnit, truthy, matchUnit, buildCSV, planImport,
     parseBackup, planRestore, planRename
   };

@@ -41,6 +41,10 @@ Beim Training auf „…“ der Übung, dann **⇄ Übung tauschen**: Vorschläg
 - Der **Balken oben** zeigt „Noch ca. 16 Min“, die Endzeit und die bisherige Dauer. Berechnet wird: offene Sätze × Satzdauer + deren Pausen (ohne die nach dem letzten Satz) + die gerade laufende Pause. Vor dem ersten Haken steht dort die geplante Dauer. Die Satzdauer (Standard 45 s) steht unter Einstellungen → Training.
 - Beim Speichern wird die **tatsächliche Dauer** abgelegt: vom ersten abgehakten Satz (minus eine Satzdauer) bis zum letzten abgehakten Satz, als `dur` in Sekunden am Training. Sie steht im Verlauf und in der Komplett-Sicherung. Ohne Haken wird keine Dauer gespeichert. Beim Bearbeiten bleibt sie erhalten. Die CSV enthält sie nicht.
 
+## Kalender im Verlauf
+
+Oben im Verlauf steht ein Monatskalender (Woche ab Montag). Tage mit Training sind **grün**, die große Zahl ist die Anzahl der Trainings an dem Tag, die kleine das Datum. Darunter: Trainings, Trainingstage und Trainings pro Woche des Monats. Mit ‹ › blättert man durch die Monate. Der Einheiten-Filter (Push, Pull …) gilt auch für den Kalender. Ein Tipp auf einen grünen Tag zeigt nur die Trainings dieses Tages, nochmal tippen zeigt wieder alle.
+
 ## Fortschritt
 
 Je Übung ein Diagramm mit **allen Sätzen**: jedes Training steht gleichmäßig verteilt auf der Achse, jeder Satz ist ein Punkt, der Top-Satz ist der große Ring und die Linie verbindet die Top-Sätze. Die gestrichelte Linie ist der Trend. Antippen eines Trainings zeigt darunter alle seine Sätze. Darüber steht die Entwicklung seit dem ersten angezeigten Training (Pfeil, Differenz, Prozent). „Letzte 12 / Letzte 30 / Alle“ begrenzt den Zeitraum. Weitere Kennzahlen: Top-Gewicht, Volumen, Beste Wdh, Wdh gesamt.
