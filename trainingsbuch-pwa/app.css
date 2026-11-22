@@ -307,3 +307,5 @@ button.draft-title{background:none;border:0;padding:0;text-align:left;display:bl
 .cal-day:disabled{cursor:default}
 .cal .stats{margin-top:12px}
 .dayfilter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;color:var(--muted);font-size:14px}
+.chip .cnt{margin-left:7px;padding:1px 7px;border-radius:999px;background:var(--gold-soft);color:var(--gold);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.chip.on .cnt{background:var(--gold);color:var(--on-accent)}

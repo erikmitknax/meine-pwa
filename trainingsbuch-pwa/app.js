@@ -373,9 +373,10 @@ function calHTML(list){
 function viewHist(){
   const all=sessionsDesc();
   const units=['Alle',...UNITS.filter(u=>all.some(s=>s.unit===u))];
+  const cnt=u=>u==='Alle'?all.length:all.filter(s=>s.unit===u).length;   // Gesamtzahl je Einheit (alle Trainings, unabhängig vom Monat)
   const byUnit=S.histFilter==='Alle'?all:all.filter(s=>s.unit===S.histFilter);
   const list=S.histDay?byUnit.filter(s=>s.date===S.histDay):byUnit;
-  return `<div class="chips" style="margin-bottom:14px">${units.map(u=>`<button class="chip ${u===S.histFilter?'on':''}" data-act="histFilter" data-unit="${esc(u)}">${esc(u)}</button>`).join('')}</div>
+  return `<div class="chips" style="margin-bottom:14px">${units.map(u=>`<button class="chip ${u===S.histFilter?'on':''}" data-act="histFilter" data-unit="${esc(u)}" aria-label="${esc(u)}: ${cnt(u)} ${cnt(u)===1?'Training':'Trainings'} insgesamt">${esc(u)}<span class="cnt">${cnt(u)}</span></button>`).join('')}</div>
   ${S.loaded.s?calHTML(byUnit):''}
   ${S.histDay?`<div class="dayfilter">Nur <b>${esc(fmtLong(S.histDay))}</b><button class="link" data-act="calDayClear">Alle zeigen</button></div>`:''}
   ${!S.loaded.s?'<p class="empty">Lade …</p>':list.length?`<div class="list">${list.map(sessionCard).join('')}</div>`:'<p class="empty">Noch keine Trainings in diesem Bereich.</p>'}`;

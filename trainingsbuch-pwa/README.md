@@ -43,7 +43,7 @@ Beim Training auf „…“ der Übung, dann **⇄ Übung tauschen**: Vorschläg
 
 ## Kalender im Verlauf
 
-Oben im Verlauf steht ein Monatskalender (Woche ab Montag). Tage mit Training sind **grün**, die große Zahl ist die Anzahl der Trainings an dem Tag, die kleine das Datum. Darunter: Trainings, Trainingstage und Trainings pro Woche des Monats. Mit ‹ › blättert man durch die Monate. Der Einheiten-Filter (Push, Pull …) gilt auch für den Kalender. Ein Tipp auf einen grünen Tag zeigt nur die Trainings dieses Tages, nochmal tippen zeigt wieder alle.
+Oben im Verlauf steht ein Monatskalender (Woche ab Montag). Tage mit Training sind **grün**, die große Zahl ist die Anzahl der Trainings an dem Tag, die kleine das Datum. Darunter: Trainings, Trainingstage und Trainings pro Woche des Monats. Mit ‹ › blättert man durch die Monate. Der Einheiten-Filter (Push, Pull …) gilt auch für den Kalender. An jedem Filterknopf steht als **Zähler** die Gesamtzahl der Trainings dieser Einheit (alle Monate, bleibt beim Filtern gleich). Ein Tipp auf einen grünen Tag zeigt nur die Trainings dieses Tages, nochmal tippen zeigt wieder alle.
 
 ## Fortschritt
 

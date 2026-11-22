@@ -385,12 +385,16 @@ const server = http.createServer((req, res) => {
   ok(stat10('Trainings') === '3' && stat10('Trainingstage').startsWith('2/'), 'Monatssummen: 3 Trainings an 2 Tagen');
   ok(qa10('.cal-day.today').length <= 1, 'höchstens der heutige Tag ist hervorgehoben');
   ok(qa10('.list .card').length === 4, 'darunter stehen weiter alle 4 Trainings');
+  const cnt10 = u => (qa10('[data-act="histFilter"]').find(b => b.dataset.unit === u) || { querySelector: () => null }).querySelector('.cnt');
+  ok(cnt10('Alle').textContent === '4' && cnt10('Push').textContent === '2' && cnt10('Pull').textContent === '1' && cnt10('Beine').textContent === '1' && !cnt10('Bauch'), 'Zähler an den Filtern: Alle 4, Push 2, Pull 1, Beine 1, ohne Bauch (kein Training)');
+  ok(/Push: 2 Trainings insgesamt/.test(qa10('[data-act="histFilter"][data-unit="Push"]')[0].getAttribute('aria-label')), 'Zähler hat eine Beschriftung für Screenreader');
   c10('.cal-day.has[data-date="' + dayC(yC, mC, 3) + '"]'); await tick();
   ok(qa10('.list .card').length === 2 && /Nur/.test(q10('.dayfilter').textContent) && q10('.cal-day.sel'), 'Tipp auf den 3.: nur die 2 Trainings dieses Tages, Hinweis „Nur …“');
   c10('.cal-day.has[data-date="' + dayC(yC, mC, 3) + '"]'); await tick();
   ok(qa10('.list .card').length === 4 && !q10('.dayfilter'), 'nochmal tippen: wieder alle');
   c10('[data-act="histFilter"][data-unit="Push"]'); await tick();
   ok(has10().length === 2 && qa10('.cal-day.has').find(e => e.dataset.date === dayC(yC, mC, 3)).querySelector('b').textContent === '1' && stat10('Trainings') === '2', 'Filter „Push“: Kalender zählt nur Push (am 3. nur 1)');
+  ok(cnt10('Push').textContent === '2' && cnt10('Alle').textContent === '4', 'die Zähler bleiben beim Filtern die Gesamtzahlen');
   c10('[data-act="histFilter"][data-unit="Alle"]'); await tick();
   const title0 = q10('.cal-head b').textContent;
   c10('[data-act="calPrev"]'); await tick();
