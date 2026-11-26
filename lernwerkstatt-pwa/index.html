@@ -1051,6 +1051,12 @@ function imgEl(id,cls){
 }
 const imgRow=ids=>ids&&ids.length?el("div",{class:"cimgs"},...ids.map(id=>imgEl(id))):null;
 /* Bilder einfügen: Knopf, Einfügen aus der Zwischenablage (Strg+V) in das Textfeld oder Hineinziehen. `ids` wird direkt verändert. */
+let IMGT=null;   /* zuletzt benutztes Bildfeld: Strg+V funktioniert überall im Karten-Editor, nicht nur im Textfeld */
+document.addEventListener("paste",e=>{
+  if(!IMGT||!IMGT.box.isConnected)return;
+  const its=[...((e.clipboardData&&e.clipboardData.items)||[])].filter(i=>i.kind==="file"&&/^image\//.test(i.type));
+  if(!its.length)return;e.preventDefault();IMGT.addFiles(its.map(i=>i.getAsFile()).filter(Boolean));
+});
 function imgEditor(ta,ids){
   const box=el("div",{class:"imged"}),row=el("div",{class:"cimgs"});
   const file=el("input",{type:"file",accept:"image/*",multiple:"",hidden:""});
@@ -1071,15 +1077,29 @@ function imgEditor(ta,ids){
       try{ids.push(await imgAdd(f));draw()}catch(e){toast("Dieses Bild konnte nicht verarbeitet werden")}
     }
   };
+  const pbtn=el("button",{class:"btn small",type:"button",title:"Bild aus der Zwischenablage einfügen"},"📋 Aus Zwischenablage");
+  pbtn.addEventListener("click",async()=>{
+    try{
+      if(!navigator.clipboard||!navigator.clipboard.read)throw new Error("nein");
+      const items=await navigator.clipboard.read(),files=[];
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){const b=await it.getType(t);files.push(new File([b],"einfuegen",{type:t}))}}
+      if(!files.length){toast("In der Zwischenablage ist kein Bild.");return}
+      addFiles(files);
+    }catch(e){toast("Der Browser erlaubt den Zugriff nicht. Tippe in das Textfeld und füge das Bild dort ein (Strg + V).")}
+  });
   btn.addEventListener("click",()=>file.click());
   file.addEventListener("change",()=>{addFiles([...file.files]);file.value=""});
+  const target={box,addFiles};
+  ta.addEventListener("focus",()=>{IMGT=target});
+  box.addEventListener("focusin",()=>{IMGT=target});
   ta.addEventListener("paste",e=>{
     const its=[...((e.clipboardData&&e.clipboardData.items)||[])].filter(i=>i.kind==="file"&&/^image\//.test(i.type));
-    if(!its.length)return;e.preventDefault();addFiles(its.map(i=>i.getAsFile()).filter(Boolean));
+    if(!its.length)return;e.preventDefault();e.stopPropagation();addFiles(its.map(i=>i.getAsFile()).filter(Boolean));
   });
+  IMGT=IMGT&&IMGT.box.isConnected?IMGT:target;
   ta.addEventListener("dragover",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
   ta.addEventListener("drop",e=>{const fl=[...((e.dataTransfer&&e.dataTransfer.files)||[])].filter(f=>/^image\//.test(f.type));if(!fl.length)return;e.preventDefault();addFiles(fl)});
-  box.append(row,btn,file);draw();return box;
+  box.append(row,el("div",{class:"row"},btn,pbtn),file);draw();return box;
 }
 
 /* Native App (Capacitor): Dateien über das Teilen-Menü öffnen oder speichern; im Browser normaler Download */
