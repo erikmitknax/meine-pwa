@@ -802,7 +802,11 @@ function renderSettings(){
 const MAXD=4,SEP=" › ";
 const byName=(a,b)=>a.name.localeCompare(b.name,"de");
 const topicById=id=>S.topics.find(x=>x.id===id);
-const kids=id=>S.topics.filter(t=>(t.parent||"")===id).sort(byName);
+const kidsAll=id=>S.topics.filter(t=>(t.parent||"")===id).sort(byName);
+const kids=id=>kidsAll(id).filter(t=>!t.arch);   /* archivierte Themen tauchen im Themenbaum und in Auswahllisten nicht auf */
+/* Archiv: ein archiviertes Thema nimmt seine Unterthemen, Stapel und Karten mit. Sie werden nirgends gezählt oder abgefragt. */
+function archSet(){const a=new Set();S.topics.forEach(t=>{if(t.arch){a.add(t.id);const w=x=>kidsAll(x).forEach(k=>{if(!a.has(k.id)){a.add(k.id);w(k.id)}});w(t.id)}});return a}
+const liveDecks=()=>{const a=archSet();return S.decks.filter(d=>!(d.topic&&a.has(d.topic)))};
 function descIds(id){const out=new Set([id]);const walk=x=>kids(x).forEach(k=>{if(!out.has(k.id)){out.add(k.id);walk(k.id)}});walk(id);return out}
 function topicDepth(id){let d=0,t=topicById(id);while(t&&t.parent&&d<12){d++;t=topicById(t.parent)}return d}
 function topicHeight(id){let h=0;kids(id).forEach(k=>{h=Math.max(h,1+topicHeight(k.id))});return h}
@@ -833,7 +837,7 @@ const startOfToday=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime(
 const off=c=>!!(c.p||c.k);   /* pausiert oder als „sicher“ markiert: wird nicht abgefragt */
 const isDue=c=>!off(c)&&(c.due||0)<=Date.now();
 const liveN=d=>d.cards.reduce((a,c)=>a+(off(c)?0:1),0);   /* ohne pausierte und sichere Karten */
-const flagCards=k=>S.decks.flatMap(d=>d.cards.filter(c=>c[k]).map(c=>({c,d})));
+const flagCards=k=>liveDecks().flatMap(d=>d.cards.filter(c=>c[k]).map(c=>({c,d})));
 const pausedCards=()=>flagCards("p"),knownCards=()=>flagCards("k");
 /* ---------- Tags: frei vergebene Schlagwörter pro Karte (c.t), z. B. „schwer“ ---------- */
 function cleanTag(t){return String(t||"").replace(/\s+/g," ").trim().slice(0,24)}
@@ -842,7 +846,7 @@ const cardTags=c=>Array.isArray(c.t)?c.t:[];
 const hasTag=(c,t)=>cardTags(c).some(x=>tagKey(x)===tagKey(t));
 function allTags(){
   const m=new Map();
-  S.decks.forEach(d=>d.cards.forEach(c=>cardTags(c).forEach(t=>{const k=tagKey(t),e=m.get(k)||{name:t,n:0,live:0};e.n++;if(!off(c))e.live++;m.set(k,e)})));
+  liveDecks().forEach(d=>d.cards.forEach(c=>cardTags(c).forEach(t=>{const k=tagKey(t),e=m.get(k)||{name:t,n:0,live:0};e.n++;if(!off(c))e.live++;m.set(k,e)})));
   return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name,"de"));
 }
 function addTag(c,t){
@@ -1233,9 +1237,9 @@ function pdfPanel(t){
 }
 
 /* ---------- Heute ---------- */
-const allDue=()=>S.decks.reduce((a,d)=>a+dueCount(d),0);
+const allDue=()=>liveDecks().reduce((a,d)=>a+dueCount(d),0);
 function renderHome(){
-  const t=dayNum(),due=allDue(),total=S.decks.reduce((a,d)=>a+liveN(d),0);
+  const t=dayNum(),due=allDue(),total=liveDecks().reduce((a,d)=>a+liveN(d),0);
   $("#dueCount").textContent=due;
   $("#dueText").textContent=due
     ?`${due} ${due===1?"Karte wartet":"Karten warten"} auf dich, etwa ${Math.max(1,Math.round(due*0.4))} Min.`
@@ -1243,7 +1247,7 @@ function renderHome(){
   $("#startDue").disabled=!due;
   /* Ausblick: wie viele Karten in den nächsten 7 Tagen neu fällig werden */
   const sot=startOfToday(),fc=Array(8).fill(0);
-  S.decks.forEach(d=>d.cards.forEach(c=>{if(off(c)||(c.due||0)<=Date.now())return;const k=Math.floor((c.due-sot)/DAY);if(k>=1&&k<=7)fc[k]++}));
+  liveDecks().forEach(d=>d.cards.forEach(c=>{if(off(c)||(c.due||0)<=Date.now())return;const k=Math.floor((c.due-sot)/DAY);if(k>=1&&k<=7)fc[k]++}));
   $("#dueText").textContent+=fc[1]?` Morgen kommen ${fc[1]} dazu.`:(total&&!fc[1]?" Morgen kommen keine dazu.":"");
   const fmax=Math.max(5,...fc.slice(1)),fwd=["So","Mo","Di","Mi","Do","Fr","Sa"];
   $("#fcBars").innerHTML=fc.slice(1).map((n,i)=>`<div><small>${n||""}</small><span class="b${i===0?" today":""}" style="height:${n/fmax*72}%"></span><small>${i===0?"Morgen":fwd[new Date(Date.now()+(i+1)*864e5).getDay()]}</small></div>`).join("");
@@ -1256,7 +1260,7 @@ function renderHome(){
   let s=0,x=t;if(!act(x))x--;while(act(x)){s++;x--}
   $("#streak").textContent=s;
   $("#focusWeek").textContent=days.reduce((a,x)=>a+((S.log[x]||{}).f||0),0);
-  const cnt=Array(MAXBOX+1).fill(0);S.decks.forEach(d=>d.cards.forEach(c=>{if(!off(c))cnt[Math.min(MAXBOX,c.box||0)]++}));
+  const cnt=Array(MAXBOX+1).fill(0);liveDecks().forEach(d=>d.cards.forEach(c=>{if(!off(c))cnt[Math.min(MAXBOX,c.box||0)]++}));
   $("#fach").innerHTML=cnt.map((n,i)=>`<div><b class="mono">${n}</b><small>${i?i:"Neu"}</small></div>`).join("");
 }
 /* Wer das Lernen aus einem anderen Reiter startet, landet nach „Beenden“ wieder dort. */
@@ -1267,14 +1271,14 @@ $("#startDue").addEventListener("click",()=>startFrom("heute",{kind:"all"},"due"
 
 /* ---------- Karten einer Quelle ---------- */
 function coverOf(topicIds){const c=new Set();topicIds.forEach(id=>descIds(id).forEach(x=>c.add(x)));return c}
-const decksOfSet=s=>{const cv=coverOf(s.topics);return S.decks.filter(d=>s.decks.includes(d.id)||(d.topic&&cv.has(d.topic)))};
+const decksOfSet=s=>{const cv=coverOf(s.topics);return liveDecks().filter(d=>s.decks.includes(d.id)||(d.topic&&cv.has(d.topic)))};
 function cardsOf(src){
   let ds;
-  if(src.kind==="deck")ds=S.decks.filter(d=>d.id===src.id);
-  else if(src.kind==="topic"){const cv=descIds(src.id);ds=S.decks.filter(d=>cv.has(d.topic))}
+  if(src.kind==="deck")ds=liveDecks().filter(d=>d.id===src.id);
+  else if(src.kind==="topic"){const cv=descIds(src.id);ds=liveDecks().filter(d=>cv.has(d.topic))}
   else if(src.kind==="set"){const s=S.sets.find(x=>x.id===src.id);ds=s?decksOfSet(s):[]}
-  else if(src.kind==="tag")return S.decks.flatMap(d=>d.cards.filter(c=>!off(c)&&hasTag(c,src.id)).map(c=>({c,d})));
-  else ds=S.decks.slice();
+  else if(src.kind==="tag")return liveDecks().flatMap(d=>d.cards.filter(c=>!off(c)&&hasTag(c,src.id)).map(c=>({c,d})));
+  else ds=liveDecks();
   return ds.flatMap(d=>d.cards.filter(c=>!off(c)).map(c=>({c,d})));
 }
 function parseSrc(v){if(!v||v==="all")return {kind:"all"};const i=v.indexOf(":");return {kind:v.slice(0,i),id:v.slice(i+1)}}
@@ -1851,7 +1855,7 @@ let lib={view:"list",deckId:null};
 function renderLib(){
   const v=lib.view;
   if(v==="import")renderImport();else if(v==="topics")renderTopics();else if(v==="deck")renderDeck();
-  else if(v==="newdeck")renderNewDeck();else if(v==="paused")renderPaused("p");else if(v==="known")renderPaused("k");else if(v==="tags")renderTags();else renderLibList();
+  else if(v==="newdeck")renderNewDeck();else if(v==="paused")renderPaused("p");else if(v==="known")renderPaused("k");else if(v==="tags")renderTags();else if(v==="archive")renderArchive();else renderLibList();
 }
 function goLib(view,deckId){lib.view=view;lib.deckId=deckId||null;renderLib();window.scrollTo(0,0)}
 const backBtn=()=>el("div",{class:"row"},el("button",{class:"btn small",type:"button",onclick:()=>goLib("list")},"← Bibliothek"));
@@ -1900,19 +1904,23 @@ function renderLibList(){
   b.append(el("button",{class:"pausedbar",type:"button",onclick:()=>goLib("tags")},el("span",null,el("b",{text:"🏷 Tags"}),el("br"),el("small",{text:ntg?ntg+(ntg===1?" Tag":" Tags")+", jeden einzeln lernen":"Noch keine. Vergib Tags beim Lernen mit 🏷 oder bei den Karten."})),el("span",{class:"chev","aria-hidden":"true",text:">"})));
   const nk=knownCards().length;
   b.append(el("button",{class:"pausedbar",type:"button",onclick:()=>goLib("known")},el("span",null,el("b",{text:"✅ Sicher gewusst"}),el("br"),el("small",{text:nk?nk+(nk===1?" Karte wird nicht mehr abgefragt":" Karten werden nicht mehr abgefragt"):"Noch keine. Beim Lernen markierst du sichere Karten mit ✓."})),el("span",{class:"chev","aria-hidden":"true",text:">"})));
+  {const na=S.topics.filter(t=>t.arch&&!(t.parent&&archSet().has(t.parent))).length;
+  b.append(el("button",{class:"pausedbar",type:"button",onclick:()=>goLib("archive")},el("span",null,el("b",{text:"📦 Archiv"}),el("br"),el("small",{text:na?na+(na===1?" erledigtes Thema":" erledigte Themen")+", nicht mehr in Lernen und Tags":"Noch leer. Erledigte Themen archivierst du mit 📦 am Thema."})),el("span",{class:"chev","aria-hidden":"true",text:">"})))}
   const sorted=S.decks.slice().sort((a,b)=>dueCount(b)-dueCount(a)||(b.updated||b.created||0)-(a.updated||a.created||0));
   const node=(parent,t,depth)=>{
     const ids=descIds(t.id),all=S.decks.filter(d=>ids.has(d.topic));
     const due=all.reduce((a,d)=>a+dueCount(d),0),cards=all.reduce((a,d)=>a+liveN(d),0);
     const own=sorted.filter(d=>d.topic===t.id),ch=kids(t.id);
     const learn=el("button",{class:"btn small",type:"button",onclick:()=>{startFrom("bib",{kind:"topic",id:t.id},"due",0)}},"Thema lernen");
+    const archBtn=el("button",{class:"btn small",type:"button",title:"Thema archivieren (erledigt): verschwindet aus Lernen, Tags und Auswahllisten","aria-label":t.name+" archivieren"},"📦 Archivieren");
+    archBtn.addEventListener("click",()=>armConfirm(archBtn,"Wirklich archivieren?",()=>{t.arch=1;saveMeta();refreshAll();renderLib();toast("„"+t.name+"“ ist jetzt im Archiv. Dort kannst du es wiederherstellen.")}));
     if(!due)learn.setAttribute("disabled","");
     const isOpen=openTopics.has(t.id);
     const chev=el("span",{class:"chev","aria-hidden":"true",text:isOpen?"^":">"});
     const tog=el("button",{class:"tgtoggle",type:"button","aria-expanded":String(isOpen),"aria-label":t.name+(isOpen?" einklappen":" aufklappen")},chev,el(depth?"h3":"h2",{text:t.name}));
     const head=el("div",{class:"tgroup-head"},
       tog,
-      el("div",{class:"row"},el("span",{class:"syncnote",text:all.length+" Stapel · "+cards+" Karten"+(due?" · "+due+" fällig":"")}),learn));
+      el("div",{class:"row"},el("span",{class:"syncnote",text:all.length+" Stapel · "+cards+" Karten"+(due?" · "+due+" fällig":"")}),learn,archBtn));
     const body=el("div",{class:"grid"});
     own.forEach(d=>deckCard(body,d));
     ch.forEach(c=>node(body,c,depth+1));
@@ -2116,6 +2124,25 @@ function renderTopics(){
 }
 
 
+/* ---------- Archiv: erledigte Themen ---------- */
+function renderArchive(){
+  const b=$("#libBody");b.replaceChildren();
+  b.append(backBtn(),el("h2",{text:"📦 Archiv"}),
+    el("p",{class:"syncnote",style:"margin:0",text:"Archivierte Themen samt Unterthemen, Stapeln und Karten werden nicht abgefragt und nirgends gezählt. Sie fehlen auch bei Tags, Lernstapeln und in den Auswahllisten. Hier kannst du sie ansehen und wiederherstellen."}));
+  const a=archSet(),roots=S.topics.filter(t=>t.arch&&!(t.parent&&a.has(t.parent))).sort(byName);
+  if(!roots.length){b.append(el("div",{class:"empty",text:"Das Archiv ist leer. Archiviere ein erledigtes Thema in der Bibliothek mit „📦 Archivieren“."}));return}
+  roots.forEach(t=>{
+    const ids=new Set([t.id]),w=x=>kidsAll(x).forEach(k=>{if(!ids.has(k.id)){ids.add(k.id);w(k.id)}});w(t.id);
+    const ds=S.decks.filter(d=>ids.has(d.topic)),n=ds.reduce((x,d)=>x+d.cards.length,0);
+    const p=el("div",{class:"panel grid",style:"gap:8px"});
+    const back=el("button",{class:"btn primary small",type:"button"},"Wiederherstellen");
+    back.addEventListener("click",()=>{delete t.arch;saveMeta();refreshAll();renderArchive();toast("„"+t.name+"“ ist wieder aktiv")});
+    p.append(el("div",{class:"row between"},el("b",{text:topicPath(t.id)}),el("span",{class:"syncnote",text:ids.size>1?(ids.size-1)+" Unterthemen · "+ds.length+" Stapel · "+n+" Karten":ds.length+" Stapel · "+n+" Karten"})),el("div",{class:"row"},back));
+    if(ds.length){const r=el("div",{class:"tagline"});ds.forEach(d=>r.append(tagChip(d.title+" ("+d.cards.length+")",()=>goLib("deck",d.id))));p.append(el("small",{class:"label",text:"Stapel ansehen"}),r)}
+    b.append(p);
+  });
+}
+
 /* ---------- Tags verwalten und einzeln lernen ---------- */
 let tagRen=null;
 function renderTags(){
@@ -2125,7 +2152,7 @@ function renderTags(){
   const auto=el("button",{class:"btn",type:"button"},"Schwierige Karten automatisch als „schwer“ taggen");
   auto.addEventListener("click",()=>{
     let n=0;const ds=new Set();
-    S.decks.forEach(d=>d.cards.forEach(c=>{if((c.bad||0)>=2&&(c.bad||0)>=(c.ok||0)&&addTag(c,"schwer")){n++;ds.add(d)}}));
+    liveDecks().forEach(d=>d.cards.forEach(c=>{if((c.bad||0)>=2&&(c.bad||0)>=(c.ok||0)&&addTag(c,"schwer")){n++;ds.add(d)}}));
     ds.forEach(d=>{d.updated=Date.now();saveDeck(d)});refreshAll();renderTags();
     toast(n?n+(n===1?" Karte":" Karten")+" mit „schwer“ getaggt":"Keine neuen schwierigen Karten gefunden (mindestens 2× nochmal und öfter nochmal als gewusst).");
   });
@@ -2215,7 +2242,7 @@ function renderDeck(){
   const title=el("input",{type:"text",id:"deck-title",maxlength:"120"});title.value=d.title;
   title.addEventListener("change",()=>{const t=title.value.trim();if(!t){title.value=d.title;return}d.title=t;d.updated=Date.now();saveDeck(d);renderSets();fillSrc();toast("Umbenannt")});
   const tsel=el("select",{id:"deck-topic"});tsel.append(el("option",{value:"",text:"Ohne Thema"}));
-  flatTopics().forEach(x=>tsel.append(el("option",{value:x.t.id,text:topicPath(x.t.id)})));tsel.value=d.topic||"";
+  flatTopics().forEach(x=>tsel.append(el("option",{value:x.t.id,text:topicPath(x.t.id)})));if(d.topic&&topicById(d.topic)&&![...tsel.options].some(o=>o.value===d.topic))tsel.append(el("option",{value:d.topic,text:"📦 "+topicPath(d.topic)+" (archiviert)"}));tsel.value=d.topic||"";
   tsel.addEventListener("change",()=>{d.topic=tsel.value;d.updated=Date.now();saveDeck(d);renderSets();fillSrc();toast("Thema geändert")});
   const nf=el("textarea",{id:"nc-f",placeholder:"Vorderseite (Frage)"}),nb=el("textarea",{id:"nc-b",placeholder:"Rückseite (Antwort)"});
   nf.style.minHeight=nb.style.minHeight="64px";
@@ -2266,7 +2293,7 @@ function lastBackup(){try{return Number(localStorage.getItem(LS_BK))||0}catch(e)
 function markBackup(){try{localStorage.setItem(LS_BK,String(Date.now()))}catch(e){}}
 const pad2=n=>String(n).padStart(2,"0");
 function stampNow(){const d=new Date();return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"_"+pad2(d.getHours())+"-"+pad2(d.getMinutes())}
-function makeBackup(){return {app:"lernwerkstatt",version:2,exported:new Date().toISOString(),topics:S.topics.map(t=>({id:t.id,name:t.name,parent:t.parent||""})),decks:clone(S.decks),sets:clone(S.sets)}}
+function makeBackup(){return {app:"lernwerkstatt",version:2,exported:new Date().toISOString(),topics:S.topics.map(t=>({id:t.id,name:t.name,parent:t.parent||"",...(t.arch?{arch:1}:{})})),decks:clone(S.decks),sets:clone(S.sets)}}
 const clampInt=(x,lo,hi)=>{x=Math.floor(Number(x));return isFinite(x)?Math.max(lo,Math.min(hi,x)):lo};
 function planRestore(obj){
   if(!obj||typeof obj!=="object"||!Array.isArray(obj.decks))return {error:"Das ist keine Sicherung. Es fehlt die Liste der Stapel."};
@@ -2282,7 +2309,7 @@ function planRestore(obj){
   const map={},newTopics=[];
   bt.forEach(t=>{
     const ex=S.topics.find(x=>x.id===t.id)||(!t.parent&&S.topics.find(x=>!x.parent&&x.name.toLowerCase()===t.name.trim().toLowerCase()));
-    if(ex)map[t.id]=ex.id;else{map[t.id]=t.id;newTopics.push({id:t.id,name:t.name.trim().slice(0,60),parent:typeof t.parent==="string"?t.parent:""})}
+    if(ex)map[t.id]=ex.id;else{map[t.id]=t.id;newTopics.push({id:t.id,name:t.name.trim().slice(0,60),parent:typeof t.parent==="string"?t.parent:"",...(t.arch?{arch:1}:{})})}
   });
   newTopics.forEach(t=>{t.parent=map[t.parent]||""});
   let add=0,upd=0,keep=0,cards=0;
