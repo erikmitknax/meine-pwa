@@ -269,6 +269,16 @@ html.pv-lock,html.pv-lock body{overflow:hidden}
 .tagchip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
 .tagedit{display:grid;gap:8px}
 .tagedit input{flex:1;min-width:0}
+.cimgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cimgs:empty{display:none}
+.cimg{max-width:100%;max-height:180px;object-fit:contain;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+.cimg.sm{max-height:70px}
+.cardrow .cimg,.prow .cimg{max-height:64px}
+.thumb{position:relative;display:inline-block}
+.thumbx{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;line-height:1;padding:0;font-size:.7rem}
+.zoomimg{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+.zoomimg img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:8px}
+.imged{display:grid;gap:6px;justify-items:start}
 .pausedbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;background:var(--surface);cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
 .pausedbar b{font-weight:600}.pausedbar small{color:var(--muted)}
 .pgroup{display:grid;gap:6px}.pgroup>.pgh{display:flex;align-items:center;gap:10px;font-weight:600}
@@ -557,7 +567,7 @@ const PROMPT=`Erstelle mir Karteikarten zum Thema [THEMA]. Gib sie als einen ein
 
 {"thema": "Oberthema, z. B. Biologie", "titel": "Name des Stapels", "karten": [{"vorne": "Frage", "hinten": "Antwort"}]}`;
 
-function mkCard(f,b){return {id:uidGen("c"),f,b,box:0,due:0,ok:0,bad:0}}
+function mkCard(f,b,fi,bi){const c={id:uidGen("c"),f,b,box:0,due:0,ok:0,bad:0};if(fi&&fi.length)c.fi=fi.slice();if(bi&&bi.length)c.bi=bi.slice();return c}
 function seed(){return {v:2,theme:"",set:{work:25,short:5,long:15},log:{},topics:[],decks:[],sets:[]}}
 /* Früher eingebaute Beispielkarten entfernen, solange man sie nicht benutzt hat */
 function dropPristineSample(){
@@ -608,6 +618,7 @@ function normalize(){
   S.topics.forEach(t=>{const seen=new Set([t.id]);let p=t.parent;while(p){if(seen.has(p)){t.parent="";break}seen.add(p);const pt=S.topics.find(x=>x.id===p);p=pt?pt.parent:""}});
   S.decks=Array.isArray(S.decks)?S.decks:[];
   S.decks.forEach(d=>{d.topic=d.topic||"";d.cards=Array.isArray(d.cards)?d.cards:[];d.cards.forEach(c=>{if(c.k){c.k=1;delete c.p}else{delete c.k;if(c.p)c.p=1;else delete c.p}
+    ["fi","bi"].forEach(k=>{if(Array.isArray(c[k])){c[k]=c[k].filter(x=>typeof x==="string"&&x).slice(0,3);if(!c[k].length)delete c[k]}else delete c[k]});
     if(Array.isArray(c.t)){c.t=[...new Set(c.t.map(cleanTag).filter(Boolean))].slice(0,12);if(!c.t.length)delete c.t}else delete c.t;c.box=Math.max(0,Math.min(MAXBOX,c.box|0));c.due=c.due||0;c.ok=c.ok||0;c.bad=c.bad||0})});
   S.sets=(Array.isArray(S.sets)?S.sets:[]).filter(s=>s&&s.id).map(s=>({id:s.id,name:s.name||"Lernstapel",topics:Array.isArray(s.topics)?s.topics:[],decks:Array.isArray(s.decks)?s.decks:[]}));
   S.log=S.log||{};S.set=Object.assign({work:25,short:5,long:15},S.set||{});S.v=2;
@@ -991,6 +1002,86 @@ const idbPut=(id,blob)=>idbRun("readwrite",s=>s.put(blob,id));
 const idbGet=id=>idbRun("readonly",s=>s.get(id));
 const idbDel=id=>idbRun("readwrite",s=>s.delete(id));
 
+/* ---------- Bilder auf Karteikarten ----------
+   Bilder werden verkleinert (längste Seite 1000 px, JPEG) und lokal in der Ablage des Geräts gespeichert. Die Karte merkt sich nur die Bild-IDs
+   (fi = Vorderseite, bi = Rückseite). Im Konto werden sie mitsynchronisiert, damit sie auf anderen Geräten erscheinen. */
+const IMG_MAX=3,imgKey=id=>"img:"+id,IMGURL=new Map();
+async function imgLoad(file){
+  if(window.createImageBitmap){try{return await createImageBitmap(file)}catch(e){}}
+  return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);res(im)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("Bild nicht lesbar"))};im.src=u});
+}
+async function imgCompress(file){
+  const bmp=await imgLoad(file);
+  const sw=bmp.width||bmp.naturalWidth,sh=bmp.height||bmp.naturalHeight,sc=Math.min(1,1000/Math.max(sw,sh));
+  const w=Math.max(1,Math.round(sw*sc)),h=Math.max(1,Math.round(sh*sc));
+  const cv=document.createElement("canvas");cv.width=w;cv.height=h;const cx=cv.getContext("2d");
+  cx.fillStyle="#fff";cx.fillRect(0,0,w,h);cx.drawImage(bmp,0,0,w,h);if(bmp.close)bmp.close();
+  let q=.85,blob=null;
+  for(let i=0;i<4;i++){blob=await new Promise(r=>cv.toBlob(r,"image/jpeg",q));if(blob&&blob.size<=600*1024)break;q-=.15}
+  if(!blob)throw new Error("Bild nicht lesbar");
+  return blob;
+}
+async function imgAdd(file){
+  const blob=await imgCompress(file),id=uidGen("i");
+  await idbPut(imgKey(id),blob);IMGURL.set(id,URL.createObjectURL(blob));
+  FB.ipend=(FB.ipend||[]).concat([id]);fbSave();if(FB.ready)fbImgSync();
+  return id;
+}
+async function imgBlob(id){
+  let b=null;try{b=await idbGet(imgKey(id))}catch(e){}
+  if(b)return b;
+  if(FB.ready){
+    try{
+      const {fs,dbs}=FB.m,snap=await fs.getDoc(fs.doc(dbs,"users",FB.uid,"lw_pdfs","IMG_"+id));
+      if(snap.exists()){
+        const bin=atob(snap.data().b),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+        b=new Blob([u8],{type:"image/jpeg"});try{await idbPut(imgKey(id),b)}catch(e){}return b;
+      }
+    }catch(e){}
+  }
+  return null;
+}
+async function imgSrc(id){if(IMGURL.has(id))return IMGURL.get(id);const b=await imgBlob(id);if(!b)return null;const u=URL.createObjectURL(b);IMGURL.set(id,u);return u}
+function zoomImg(src){if(!src)return;const o=el("div",{class:"zoomimg",role:"dialog","aria-label":"Bild vergrößert"},el("img",{src,alt:"Bild"}));o.addEventListener("click",()=>o.remove());document.body.append(o)}
+function imgEl(id,cls){
+  const im=el("img",{class:cls||"cimg",alt:"Bild"});
+  imgSrc(id).then(u=>{if(u)im.src=u;else im.replaceWith(el("span",{class:"syncnote",text:"🖼 Bild noch nicht verfügbar (Konto-Abgleich abwarten)"}))});
+  im.addEventListener("click",e=>{e.stopPropagation();zoomImg(im.src)});
+  return im;
+}
+const imgRow=ids=>ids&&ids.length?el("div",{class:"cimgs"},...ids.map(id=>imgEl(id))):null;
+/* Bilder einfügen: Knopf, Einfügen aus der Zwischenablage (Strg+V) in das Textfeld oder Hineinziehen. `ids` wird direkt verändert. */
+function imgEditor(ta,ids){
+  const box=el("div",{class:"imged"}),row=el("div",{class:"cimgs"});
+  const file=el("input",{type:"file",accept:"image/*",multiple:"",hidden:""});
+  const btn=el("button",{class:"btn small",type:"button"},"🖼 Bild hinzufügen");
+  const draw=()=>{
+    row.replaceChildren();
+    ids.forEach((id,i)=>{
+      const x=el("button",{class:"thumbx",type:"button","aria-label":"Bild entfernen"},"✕");
+      x.addEventListener("click",()=>{ids.splice(i,1);draw()});
+      row.append(el("span",{class:"thumb"},imgEl(id,"cimg sm"),x));
+    });
+    btn.disabled=ids.length>=IMG_MAX;
+  };
+  const addFiles=async files=>{
+    for(const f of files){
+      if(!/^image\//.test(f.type))continue;
+      if(ids.length>=IMG_MAX){toast("Höchstens "+IMG_MAX+" Bilder pro Seite");break}
+      try{ids.push(await imgAdd(f));draw()}catch(e){toast("Dieses Bild konnte nicht verarbeitet werden")}
+    }
+  };
+  btn.addEventListener("click",()=>file.click());
+  file.addEventListener("change",()=>{addFiles([...file.files]);file.value=""});
+  ta.addEventListener("paste",e=>{
+    const its=[...((e.clipboardData&&e.clipboardData.items)||[])].filter(i=>i.kind==="file"&&/^image\//.test(i.type));
+    if(!its.length)return;e.preventDefault();addFiles(its.map(i=>i.getAsFile()).filter(Boolean));
+  });
+  ta.addEventListener("dragover",e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+  ta.addEventListener("drop",e=>{const fl=[...((e.dataTransfer&&e.dataTransfer.files)||[])].filter(f=>/^image\//.test(f.type));if(!fl.length)return;e.preventDefault();addFiles(fl)});
+  box.append(row,btn,file);draw();return box;
+}
+
 /* Native App (Capacitor): Dateien über das Teilen-Menü öffnen oder speichern; im Browser normaler Download */
 const NATIVE=(()=>{try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}})();
 const plug=n=>{try{return NATIVE&&window.Capacitor.Plugins&&window.Capacitor.Plugins[n]||null}catch(e){return null}};
@@ -1335,6 +1426,7 @@ function showCard(){
   $("#srcF").textContent=src;$("#srcB").textContent=src;
   const docs=pdfsFor(x.d.topic),dbox=$("#studyDocs");dbox.replaceChildren();
   if(docs.length){dbox.hidden=false;dbox.append(el("span",{text:"Unterlagen:"}));docs.forEach(e=>dbox.append(linkFor(e)))}else dbox.hidden=true;
+  {const a=imgRow(x.c.fi),b2=imgRow(x.c.bi);if(a)$("#cardQ").append(a);if(b2)$("#cardA").append(b2)}
   $("#studyCount").textContent=`${Q.done} von ${Q.total} geschafft`;
   $("#studyProg").style.width=(Q.done/Q.total*100)+"%";
   [0,1,2].forEach(r=>{
@@ -1358,13 +1450,15 @@ function openCardEditor(){
   const b=$("#cardEditor");if(!b.hidden){closeCardEditor();return}
   const f=el("textarea",{id:"ce-f","aria-label":"Vorderseite"}),bk=el("textarea",{id:"ce-b","aria-label":"Rückseite"});
   f.value=x.c.f;bk.value=x.c.b;
+  const fIds=(x.c.fi||[]).slice(),bIds=(x.c.bi||[]).slice();
   const save=el("button",{class:"btn primary",type:"button"},"Speichern"),cancel=el("button",{class:"btn",type:"button"},"Abbrechen");
   const del=el("button",{class:"btn danger",type:"button"},"Karte löschen");
   save.addEventListener("click",()=>{
-    const nf=f.value.trim(),nb=bk.value.trim();if(!nf||!nb){toast("Beide Seiten brauchen Text");return}
-    x.c.f=nf;x.c.b=nb;x.d.updated=Date.now();saveDeck(x.d);
+    const nf=f.value.trim(),nb=bk.value.trim();if((!nf&&!fIds.length)||(!nb&&!bIds.length)){toast("Beide Seiten brauchen Text oder ein Bild");return}
+    x.c.f=nf;x.c.b=nb;if(fIds.length)x.c.fi=fIds.slice();else delete x.c.fi;if(bIds.length)x.c.bi=bIds.slice();else delete x.c.bi;x.d.updated=Date.now();saveDeck(x.d);
     fillCard($("#cardQ"),nf);fillCard($("#cardA"),nb);
     [["#cardQ",nf],["#cardA",nb]].forEach(([s,t])=>{const e=$(s);e.classList.remove("l1","l2","l3");if(t.length>500)e.classList.add("l3");else if(t.length>250)e.classList.add("l2");else if(t.length>110)e.classList.add("l1")});
+    {const a=imgRow(x.c.fi),b2=imgRow(x.c.bi);if(a)$("#cardQ").append(a);if(b2)$("#cardA").append(b2)}
     closeCardEditor();refreshAll();toast("Karte gespeichert");
   });
   cancel.addEventListener("click",closeCardEditor);
@@ -1375,7 +1469,7 @@ function openCardEditor(){
     if(!Q.queue.length){if(Q.total>0||Q.done>0)finishStudy();else leaveStudy()}else showCard();
   }));
   b.append(el("div",{class:"label",text:"Karte bearbeiten"}),
-    el("label",{for:"ce-f"},"Vorderseite",f),el("label",{for:"ce-b"},"Rückseite",bk),
+    el("label",{for:"ce-f"},"Vorderseite",f),imgEditor(f,fIds),el("label",{for:"ce-b"},"Rückseite",bk),imgEditor(bk,bIds),
     el("div",{class:"row"},save,cancel,del));
   b.hidden=false;b.scrollIntoView({block:"nearest"});setTimeout(()=>f.focus(),30);
 }
@@ -2246,10 +2340,11 @@ function renderDeck(){
   tsel.addEventListener("change",()=>{d.topic=tsel.value;d.updated=Date.now();saveDeck(d);renderSets();fillSrc();toast("Thema geändert")});
   const nf=el("textarea",{id:"nc-f",placeholder:"Vorderseite (Frage)"}),nb=el("textarea",{id:"nc-b",placeholder:"Rückseite (Antwort)"});
   nf.style.minHeight=nb.style.minHeight="64px";
+  const nfi=[],nbi=[];
   const add=el("button",{class:"btn primary",type:"button"},"Karte hinzufügen");
   add.addEventListener("click",()=>{
-    const f=nf.value.trim(),bb=nb.value.trim();if(!f||!bb){toast("Bitte Vorder- und Rückseite ausfüllen");return}
-    d.cards.push(mkCard(f,bb));d.updated=Date.now();saveDeck(d);refreshAll();renderDeck();toast("Karte gespeichert");
+    const f=nf.value.trim(),bb=nb.value.trim();if((!f&&!nfi.length)||(!bb&&!nbi.length)){toast("Bitte Vorder- und Rückseite ausfüllen (Text oder Bild)");return}
+    d.cards.push(mkCard(f,bb,nfi,nbi));d.updated=Date.now();saveDeck(d);refreshAll();renderDeck();toast("Karte gespeichert");
   });
   const list=el("div",{class:"grid",style:"gap:8px"});
   if(!d.cards.length)list.append(el("div",{class:"empty",text:"Dieser Stapel hat noch keine Karten."}));
@@ -2257,10 +2352,11 @@ function renderDeck(){
     if(editCard===c.id){
       const ef=el("textarea",{"aria-label":"Vorderseite"}),eb=el("textarea",{"aria-label":"Rückseite"});ef.value=c.f;eb.value=c.b;
       ef.style.minHeight=eb.style.minHeight="64px";
-      list.append(el("div",{class:"topicrow"},ef,eb,el("div",{class:"row"},
+      const efi=(c.fi||[]).slice(),ebi=(c.bi||[]).slice();
+      list.append(el("div",{class:"topicrow"},ef,imgEditor(ef,efi),eb,imgEditor(eb,ebi),el("div",{class:"row"},
         el("button",{class:"btn small primary",type:"button",onclick:()=>{
-          const f=ef.value.trim(),bb=eb.value.trim();if(!f||!bb){toast("Beide Seiten brauchen Text");return}
-          c.f=f;c.b=bb;d.updated=Date.now();saveDeck(d);editCard=null;renderDeck();
+          const f=ef.value.trim(),bb=eb.value.trim();if((!f&&!efi.length)||(!bb&&!ebi.length)){toast("Beide Seiten brauchen Text oder ein Bild");return}
+          c.f=f;c.b=bb;if(efi.length)c.fi=efi.slice();else delete c.fi;if(ebi.length)c.bi=ebi.slice();else delete c.bi;d.updated=Date.now();saveDeck(d);editCard=null;renderDeck();
         }},"Speichern"),
         el("button",{class:"btn small",type:"button",onclick:()=>{editCard=null;renderDeck()}},"Abbrechen"))));
       return;
@@ -2268,7 +2364,7 @@ function renderDeck(){
     const x=el("button",{class:"x",type:"button","aria-label":"Karte löschen"},"✕");
     x.addEventListener("click",()=>armConfirm(x,"Löschen?",()=>{d.cards=d.cards.filter(k=>k.id!==c.id);d.updated=Date.now();saveDeck(d);refreshAll();renderDeck()}));
     list.append(el("div",{class:"cardrow"},
-      el("div",{style:"min-width:0;display:grid;gap:3px"},el("div",{class:"f",text:c.f}),el("div",{class:"b",text:c.b}),
+      el("div",{style:"min-width:0;display:grid;gap:3px"},el("div",{class:"f",text:c.f}),imgRow(c.fi),el("div",{class:"b",text:c.b}),imgRow(c.bi),
         el("div",{class:"lv",text:(c.p?"⏸ pausiert · ":"")+(c.k?"✅ sicher · ":"")+(c.box?"Fach "+c.box:"Neu")+(c.ok||c.bad?" · "+c.ok+"× gewusst, "+c.bad+"× nochmal":"")}),tagLine(c),tagOpen===c.id?tagEditor(c,d,()=>{renderDeck();refreshAll()}):null),
       el("div",{class:"row",style:"flex-wrap:wrap"},el("button",{class:"btn small",type:"button",title:"Tags",onclick:()=>{tagOpen=tagOpen===c.id?null:c.id;renderDeck()}},"🏷"+(cardTags(c).length?" "+cardTags(c).length:"")),el("button",{class:"btn small",type:"button",onclick:()=>{editCard=c.id;renderDeck()}},"Bearbeiten"),
         el("button",{class:"btn small",type:"button",title:off(c)?"Wieder aktivieren":"Pausieren",onclick:()=>{if(off(c)){delete c.p;delete c.k}else c.p=1;d.updated=Date.now();saveDeck(d);refreshAll();renderDeck();toast(off(c)?"Karte pausiert":"Karte aktiviert")}},off(c)?"▶ Aktivieren":"⏸ Pausieren"),
@@ -2283,7 +2379,7 @@ function renderDeck(){
       el("label",{for:"deck-title"},"Name des Stapels",title),
       el("label",{for:"deck-topic"},"Thema",tsel),
       el("div",{class:"row"},reset,del)),
-    el("div",{class:"panel grid"},el("h3",{text:"Neue Karte"}),nf,nb,el("div",{class:"row"},add)),
+    el("div",{class:"panel grid"},el("h3",{text:"Neue Karte"}),nf,imgEditor(nf,nfi),nb,imgEditor(nb,nbi),el("div",{class:"row"},add)),
     el("div",{class:"grid"},el("h3",{text:d.cards.length+(d.cards.length===1?" Karte":" Karten")}),list));
 }
 
@@ -2301,8 +2397,9 @@ function planRestore(obj){
   const din=[];
   for(const d of obj.decks){
     if(!d||typeof d.id!=="string"||!d.id||!Array.isArray(d.cards))continue;
-    const cards=d.cards.filter(c=>c&&typeof c.f==="string"&&typeof c.b==="string"&&c.f.trim()&&c.b.trim())
-      .map(c=>({id:typeof c.id==="string"&&c.id?c.id:uidGen("c"),f:c.f,b:c.b,box:clampInt(c.box,0,MAXBOX),due:Number(c.due)||0,ok:Number(c.ok)||0,bad:Number(c.bad)||0,...(c.k?{k:1}:c.p?{p:1}:{}),...(Array.isArray(c.t)&&c.t.length?{t:c.t.map(cleanTag).filter(Boolean).slice(0,12)}:{})}));
+    const imgIds=(c,k)=>Array.isArray(c[k])?c[k].filter(x=>typeof x==="string"&&x).slice(0,3):[];
+    const cards=d.cards.filter(c=>c&&typeof c.f==="string"&&typeof c.b==="string"&&(c.f.trim()||imgIds(c,"fi").length)&&(c.b.trim()||imgIds(c,"bi").length))
+      .map(c=>({id:typeof c.id==="string"&&c.id?c.id:uidGen("c"),f:c.f,b:c.b,box:clampInt(c.box,0,MAXBOX),due:Number(c.due)||0,ok:Number(c.ok)||0,bad:Number(c.bad)||0,...(c.k?{k:1}:c.p?{p:1}:{}),...(Array.isArray(c.t)&&c.t.length?{t:c.t.map(cleanTag).filter(Boolean).slice(0,12)}:{}),...(imgIds(c,"fi").length?{fi:imgIds(c,"fi")}:{}),...(imgIds(c,"bi").length?{bi:imgIds(c,"bi")}:{})}));
     din.push({id:d.id,title:String(d.title||"Ohne Titel").slice(0,200),topic:typeof d.topic==="string"?d.topic:"",created:Number(d.created)||Date.now(),updated:Number(d.updated)||0,cards});
   }
   if(!din.length&&!bt.length)return {error:"In dieser Sicherung sind keine Stapel enthalten."};
@@ -2339,8 +2436,8 @@ function applyRestore(plan){
 const FBK="lernwerkstatt.fb",FB_V="10.14.1";
 const FB_CFG={apiKey:"AIzaSyAlCKl6VVzqbLOoYMD1zlswFDLt47sI_2I",authDomain:"foodpro-e2a44.firebaseapp.com",projectId:"foodpro-e2a44",storageBucket:"foodpro-e2a44.firebasestorage.app",messagingSenderId:"803117480250",appId:"1:803117480250:web:0f54697c6e1ac470ae3803"};
 const FB={uid:"",meta:{},last:0,user:null,m:null,ready:false,pushing:false,again:false,unsub:[],err:"",state:"off",t:null,rt:null};
-try{const j=JSON.parse(localStorage.getItem(FBK)||"null");if(j){FB.uid=j.uid||"";FB.meta=j.meta||{};FB.last=j.last||0;FB.pdel=j.pdel||[]}}catch(e){}
-function fbSave(){try{localStorage.setItem(FBK,JSON.stringify({uid:FB.uid,meta:FB.meta,last:FB.last,pdel:FB.pdel||[]}))}catch(e){}}
+try{const j=JSON.parse(localStorage.getItem(FBK)||"null");if(j){FB.uid=j.uid||"";FB.meta=j.meta||{};FB.last=j.last||0;FB.pdel=j.pdel||[];FB.ipend=j.ipend||[]}}catch(e){}
+function fbSave(){try{localStorage.setItem(FBK,JSON.stringify({uid:FB.uid,meta:FB.meta,last:FB.last,pdel:FB.pdel||[],ipend:FB.ipend||[]}))}catch(e){}}
 function fbStable(v){
   if(v===null||typeof v!=="object")return JSON.stringify(v);
   if(Array.isArray(v))return "["+v.map(fbStable).join(",")+"]";
@@ -2446,7 +2543,7 @@ async function fbStart(user){
   FB.ready=true;FB.state="live";
   await fbPush();
   FB.last=Date.now();fbSave();fbRefresh();
-  fbPdfSync();
+  fbPdfSync();fbImgSync();
 }
 function fbChanged(){
   normalize();lsWrite();fbSave();applyTheme();
@@ -2512,6 +2609,20 @@ async function fbPdfSync(){
     }
   }catch(err){FB.err="PDF-Upload: "+(err&&err.message||err)}
   FB.pdfBusy=false;
+}
+/* Bilder der Karten: je Bild ein Dokument (JPEG, base64) in derselben Sammlung wie die PDFs, Name „IMG_<id>“ */
+async function fbImgSync(){
+  if(!FB.ready||FB.imgBusy||!(FB.ipend&&FB.ipend.length))return;
+  FB.imgBusy=true;
+  try{
+    const {fs,dbs}=FB.m;
+    while(FB.ipend.length){
+      const id=FB.ipend[0];let b=null;try{b=await idbGet(imgKey(id))}catch(e){}
+      if(b)await fs.setDoc(fs.doc(dbs,"users",FB.uid,"lw_pdfs","IMG_"+id),{pid:"IMG_"+id,i:0,n:1,b:await blobToBase64(b),u:Date.now()});
+      FB.ipend.shift();fbSave();
+    }
+  }catch(err){FB.err="Bild-Upload: "+(err&&err.message||err)}
+  FB.imgBusy=false;
 }
 async function fbPdfDelete(e){
   if(!e||!e.cloud)return;
@@ -2652,7 +2763,7 @@ function labRender(){
   draw();
 }
 function labStart(mode){
-  const pool=cardsOf(parseSrc(L.src));
+  const pool=cardsOf(parseSrc(L.src)).filter(x=>String(x.c.f).trim()&&String(x.c.b).trim());
   if(!pool.length)return;
   const order=shuffle(pool);
   LR={mode,pool,order,qs:[],i:0,ok:0,total:0,wrong:[],tEnd:0,over:false};
@@ -2687,7 +2798,7 @@ function labShow(){
 function labQuestion(body,q,label){
   const src=[topicPath(q.it.d.topic),q.it.d.title].filter(Boolean).join(" · ");
   const e=el("div",{class:"labtext"});fillCard(e,q.rev?q.q:q.q);
-  body.append(el("small",{class:"label",text:label||(src||"Frage")}),e);
+  body.append(el("small",{class:"label",text:label||(src||"Frage")}),e,imgRow(q.rev?q.it.c.bi:q.it.c.fi));
 }
 /* Rückmeldung: richtig/falsch, vollständige Antwort, Weiter */
 function labFeedback(body,q,ok,extra){
@@ -2696,7 +2807,7 @@ function labFeedback(body,q,ok,extra){
   fb.append(el("b",{text:ok?"Richtig":"Nicht ganz"}));
   if(extra)fb.append(el("div",{class:"syncnote",text:extra}));
   const full=el("div",{class:"labtext"});fillCard(full,q.full);
-  fb.append(el("small",{class:"label",text:q.rev?"Die passende Frage":"Die ganze Antwort"}),full);
+  fb.append(el("small",{class:"label",text:q.rev?"Die passende Frage":"Die ganze Antwort"}),full,imgRow(q.rev?q.it.c.fi:q.it.c.bi));
   const go=el("button",{class:"btn primary",type:"button",text:"Weiter"});
   go.addEventListener("click",()=>{LR.i++;labShow()});
   body.append(fb,go);go.focus();
