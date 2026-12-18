@@ -76,7 +76,7 @@
 <main>
 
 <header class="hero">
-  <div class="tag">Übungsheft · offline · v1</div>
+  <div class="tag">Übungsheft · offline · v2</div>
   <h1>Bruchrechnung</h1>
   <p class="sub">Erst selbst rechnen (Papier!), dann prüfen. Wer festhängt, klappt die Lösung mit Rechenweg auf.</p>
   <div class="stripes"><i></i><i></i><i></i></div>
@@ -309,6 +309,136 @@
   <div class="sol">{5/6} - {2/6} = {3/6} = {1/2}.</div>
 </div>
 
+<!-- ===================== 6 ===================== -->
+<h2>6. Ergebnis als ein Bruch</h2>
+
+<div class="box rule">
+  Alles auf einen Hauptnenner bringen, zusammenrechnen, vollständig kürzen. Ganze Zahlen sind Brüche mit Nenner 1: 2 = {2/1}, also 2 - {4/7} = {14/7} - {4/7} = {10/7}. Gemischte Zahlen erst in unechte Brüche umwandeln, dann rechnen.
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","5"]'>
+  <div class="q"><strong>6.1</strong> {7/15} - {4/15} = {[[]]/[[]]}</div>
+  <div class="sol">{3/15}, durch 3 gekürzt {1/5}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["13","12"]'>
+  <div class="q"><strong>6.2</strong> {1/3} + {3/4} = {[[]]/[[]]}</div>
+  <div class="sol">Hauptnenner 12: {4/12} + {9/12} = {13/12}. Bleibt unecht, so ist das hier richtig.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["13","6"]'>
+  <div class="q"><strong>6.3</strong> 3 - {5/6} = {[[]]/[[]]}</div>
+  <div class="sol">3 = {18/6}. Dann {18/6} - {5/6} = {13/6}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["71","60"]'>
+  <div class="q"><strong>6.4</strong> {9/10} - {3/20} + {5/6} - {2/5} = {[[]]/[[]]}</div>
+  <div class="sol">Hauptnenner 60 (kleinste Zahl, in die 10, 20, 6 und 5 passen). {54/60} - {9/60} + {50/60} - {24/60} = {71/60}. Nicht kürzbar, 71 ist eine Primzahl.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["5","6"]'>
+  <div class="q"><strong>6.5</strong> {4|1/6} : 5 = {[[]]/[[]]}</div>
+  <div class="sol">{4|1/6} = {25/6}. Durch 5 teilen heißt mal {1/5}: {25/6} · {1/5} = {25/30} = {5/6}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["17","10"]'>
+  <div class="q"><strong>6.6</strong> ({2|1/3} + {1/2}) · {3/5} = {[[]]/[[]]}</div>
+  <div class="sol">Klammer zuerst: {7/3} + {1/2} = {14/6} + {3/6} = {17/6}. Dann {17/6} · {3/5} = {51/30}, durch 3 gekürzt {17/10}.</div>
+</div>
+
+<!-- ===================== 7 ===================== -->
+<h2>7. Doppelbrüche</h2>
+
+<div class="box rule">
+  Ein Doppelbruch ist ein Bruch durch einen Bruch. Der lange Strich bedeutet "geteilt durch". Also: oben mal Kehrwert von unten.
+  <p>{{2/3|4/9}} = {2/3} : {4/9} = {2/3} · {9/4} = {18/12} = {3/2}</p>
+  Stehen oben oder unten Summen oder Differenzen, rechnest du die erst zu einem einzigen Bruch aus, dann erst teilen.
+</div>
+
+<div class="task" data-type="fill" data-answers='["10","9"]'>
+  <div class="q"><strong>7.1</strong> {{8/15|12/25}} = {[[]]/[[]]}</div>
+  <div class="sol">{8/15} · {25/12} = {200/180}. Beide durch 20: {10/9}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["15","2"]'>
+  <div class="q"><strong>7.2</strong> {{5|2/3}} = {[[]]/[[]]}</div>
+  <div class="sol">5 : {2/3} = 5 · {3/2} = {15/2}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","8"]'>
+  <div class="q"><strong>7.3</strong> {{3/4|6}} = {[[]]/[[]]}</div>
+  <div class="sol">{3/4} : 6 = {3/4} · {1/6} = {3/24} = {1/8}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["2"]'>
+  <div class="q"><strong>7.4</strong> {{2/3 - 1/6|3/4 - 1/2}} = [[]]</div>
+  <div class="sol">Oben: {4/6} - {1/6} = {3/6} = {1/2}. Unten: {3/4} - {2/4} = {1/4}. Dann {1/2} : {1/4} = {1/2} · 4 = 2. Die Lösung ist eine ganze Zahl, also kein Bruch nötig.</div>
+</div>
+
+<!-- ===================== 8 ===================== -->
+<h2>8. Bruchterme mit Variablen</h2>
+
+<div class="box rule">
+  Ein Bruchterm ist ein Bruch, in dem Buchstaben vorkommen, zum Beispiel {x+1/x}. Alle Regeln aus den Abschnitten davor gelten genauso. Der Nenner darf nie 0 werden, deshalb ist bei {1/x} die Zahl x = 0 verboten.
+  <p><strong>Kürzen:</strong> nur Faktoren, niemals Summanden. {x(x+2)/x} wird x+2. Aber {x+2/x} lässt sich nicht kürzen (die 2 oben und das x unten sind keine Faktoren).</p>
+  <p><strong>Hauptnenner:</strong> Zahlen: kleinstes gemeinsames Vielfaches. Jeder Buchstabe und jede Klammer: einmal, mit der höchsten Potenz, die irgendwo vorkommt. Beispiel für {1/2x} und {1/3x²}: Hauptnenner 6x².</p>
+</div>
+
+<div class="box">
+  <strong>Eingabehilfe</strong> (so tippst du Terme in die Felder mit dem breiten Rahmen):
+  <table>
+    <tr><th>Ausdruck</th><th>Eingabe</th></tr>
+    <tr><td>3x</td><td class="mono">3*x</td></tr>
+    <tr><td>{2/5}</td><td class="mono">2/5</td></tr>
+    <tr><td>{1/x+2}</td><td class="mono">1/(x+2)</td></tr>
+    <tr><td>x²</td><td class="mono">x^2</td></tr>
+    <tr><td>Dezimal 4,2</td><td class="mono">4.2</td></tr>
+  </table>
+  Zähler oder Nenner mit mehr als einem Teil kommen in Klammern. Die Prüfung akzeptiert jede gleichwertige Schreibweise, kürzen musst du selbst vollständig (die Lösung zeigt die Zielform).
+</div>
+
+<div class="task" data-type="choice">
+  <div class="q"><strong>8.1</strong> Hauptnenner von {1/2x²} + {1/3x} - {1/6x³}?</div>
+  <div class="opts" data-single="1" data-opts='[["6x³",true],["6x⁶",false],["12x³",false],["36x⁶",false],["x³",false]]'></div>
+  <div class="sol">Zahlen 2, 3, 6: kleinstes gemeinsames Vielfaches 6. Das x kommt höchstens als x³ vor. Also 6x³.</div>
+</div>
+
+<div class="task" data-type="choice">
+  <div class="q"><strong>8.2</strong> Hauptnenner von {2/x(x+1)} + {3/(x+1)²}?</div>
+  <div class="opts" data-single="1" data-opts='[["x(x+1)²",true],["x(x+1)³",false],["x²(x+1)²",false],["(x+1)²",false],["x(x+1)",false]]'></div>
+  <div class="sol">x kommt einmal vor, (x+1) kommt höchstens als (x+1)² vor. Also x(x+1)².</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["2*x/3"]'>
+  <div class="q"><strong>8.3</strong> Kürze: {6x²/9x} = [[t]]</div>
+  <div class="sol">6 und 9 durch 3, x² und x durch x: {2x/3}. Eingabe: 2*x/3.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["x"]'>
+  <div class="q"><strong>8.4</strong> {4x²/3(x+2)} · {6(x+2)/8x} = [[t]]</div>
+  <div class="sol">Zähler 24x²(x+2), Nenner 24x(x+2). Alles Gemeinsame wegkürzen: übrig bleibt x.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["x/y"]'>
+  <div class="q"><strong>8.5</strong> {x²y/z} · {z/xy²} = [[t]]</div>
+  <div class="sol">Zähler x²yz, Nenner xy²z. Kürze x, y und z je einmal: übrig bleibt {x/y}. Eingabe: x/y.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["3/(x+3)"]'>
+  <div class="q"><strong>8.6</strong> {9x/(x+3)²} : {3x/(x+3)} = [[t]]</div>
+  <div class="sol">Mit Kehrwert malnehmen: {9x/(x+3)²} · {(x+3)/3x} = {9x(x+3)/3x(x+3)²}. Kürze 3, x und eine Klammer: {3/(x+3)}. Eingabe: 3/(x+3).</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["(3*x+1)/(x*(x+1))"]'>
+  <div class="q"><strong>8.7</strong> {1/x} + {2/(x+1)} = [[t]]</div>
+  <div class="sol">Hauptnenner x(x+1). {x+1/x(x+1)} + {2x/x(x+1)} = {3x+1/x(x+1)}. Eingabe: (3*x+1)/(x*(x+1)).</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["4/(5*x)"]'>
+  <div class="q"><strong>8.8</strong> Doppelbruch: {{12x/5|3x²}} = [[t]]</div>
+  <div class="sol">{12x/5} : 3x² = {12x/5} · {1/3x²} = {12x/15x²}. Kürze 3 und x: {4/5x}. Eingabe: 4/(5*x).</div>
+</div>
+
 </main>
 
 <div class="score" id="score">0 von 0 richtig</div>
@@ -319,7 +449,16 @@
 
   // 1) Brüche {a/b} und {w|a/b} sowie Eingabefelder [[]] und Auswahl ((<,=,>)) in Text umwandeln
   var FR = /\{(?:(\d+)\|)?([^{}\/|]+)\/([^{}\/|]+)\}/g;
+  var DF = /\{\{([^{}|]+)\|([^{}|]+)\}\}/g;
+  function part(t) {
+    return t.trim().split(/(\s[+-]\s)/).map(function (x) {
+      if (/^\s[+-]\s$/.test(x)) return ' ' + x.trim() + ' ';
+      var i = x.indexOf('/');
+      return i > 0 ? frac(x.slice(0, i), x.slice(i + 1)) : x;
+    }).join('');
+  }
   function convert(html) {
+    html = html.replace(DF, function (m, a, b) { return frac(part(a), part(b)); });
     html = html.replace(FR, function (m, w, a, b) {
       var f = frac(a, b);
       return w ? '<span class="mix">' + w + f + '</span>' : f;
@@ -328,10 +467,34 @@
       var opts = list.split(',').map(function (x) { return '<option value="' + x + '">' + x + '</option>'; });
       return '<select><option value="">?</option>' + opts.join('') + '</select>';
     });
-    html = html.replace(/\[\[\]\]/g, '<input type="text" inputmode="numeric" autocomplete="off">');
+    html = html.replace(/\[\[(t?)\]\]/g, function (m, t) {
+      return t ? '<input type="text" class="t" style="width:9em" autocomplete="off" autocapitalize="off" spellcheck="false">'
+               : '<input type="text" inputmode="numeric" autocomplete="off">';
+    });
     return html;
   }
   function decode(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
+
+  // Terme gleichwertig prüfen: Ausdruck an mehreren Stellen auswerten
+  function evalTerm(str, vars) {
+    str = (str || '').toLowerCase().replace(/\s+/g, '').replace(/,/g, '.');
+    if (!str || !/^[0-9a-z+\-*\/^().]+$/.test(str)) return NaN;
+    str = str.replace(/(\d|\)|[a-z])(?=[a-z(])/g, '$1*').replace(/(\))(?=\d)/g, '$1*').replace(/\^/g, '**');
+    try {
+      var names = 'abcdefghijklmnopqrstuvwxyz'.split('');
+      var f = new Function(names.join(','), '"use strict"; return (' + str + ');');
+      return f.apply(null, names.map(function (n) { return vars[n]; }));
+    } catch (e) { return NaN; }
+  }
+  function sameTerm(a, b) {
+    var pts = [[1.7, 2.3, 0.9], [3.1, 1.3, 2.7], [0.6, 4.2, 1.9], [2.4, 0.7, 3.3]];
+    for (var i = 0; i < pts.length; i++) {
+      var v = {}; 'abcdefghijklmnopqrstuvwxyz'.split('').forEach(function (n, k) { v[n] = pts[i][k % 3] + k * 0.013; });
+      var x = evalTerm(a, v), y = evalTerm(b, v);
+      if (!isFinite(x) || !isFinite(y) || Math.abs(x - y) > 1e-6 * Math.max(1, Math.abs(y))) return false;
+    }
+    return true;
+  }
 
   var tasks = document.querySelectorAll('.task');
   var total = tasks.length, solved = 0;
@@ -389,7 +552,7 @@
         var fields = task.querySelectorAll('input[type=text],select');
         fields.forEach(function (f, i) {
           var val = (f.value || '').trim().replace(',', '.');
-          var ok = val === String(answers[i]);
+          var ok = f.classList.contains('t') ? sameTerm(f.value, answers[i]) : val === String(answers[i]);
           f.classList.toggle('ok', ok);
           f.classList.toggle('bad', !ok);
           if (!ok) good = false;

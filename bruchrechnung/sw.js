@@ -1,6 +1,6 @@
 // Cache-Name hochzaehlen, wenn sich die Dateiliste aendert oder alte Caches weg sollen.
 // Die Seite holt der Service Worker zuerst aus dem Netz, so kommen Updates ohne Neuinstallation an.
-const VERSION = 'bruch-v1';
+const VERSION = 'bruch-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
