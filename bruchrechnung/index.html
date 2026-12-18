@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bruchrechnung - Übungsheft</title>
+<meta name="theme-color" content="#0b7a75">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brüche">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<style>
+  :root {
+    --paper:#f4ead5; --card:#fffaf0; --ink:#2b2118; --mute:#6f6253;
+    --orange:#e8590c; --teal:#0b7a75; --yellow:#f6c945; --ok:#2b8a3e; --bad:#c92a2a; --line:#2b2118;
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:17px/1.55 ui-rounded,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif; color:var(--ink);
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(43,33,24,.09) 1px,transparent 1.2px); background-size:14px 14px; }
+  main { max-width:760px; margin:0 auto; padding:max(18px,env(safe-area-inset-top)) 16px 90px; }
+  .mono, h1, h2, h3, button, .score, .tag { font-family:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,"Courier New",monospace; }
+  header.hero { background:var(--teal); color:#fffaf0; border:3px solid var(--line); border-radius:6px; box-shadow:6px 6px 0 var(--line);
+    padding:16px 18px 14px; margin:6px 0 20px; position:relative; overflow:hidden; }
+  header.hero::after { content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 2px,transparent 2px 4px); }
+  header.hero .tag { font-size:.8rem; letter-spacing:.14em; text-transform:uppercase; color:var(--yellow); }
+  h1 { font-size:1.9rem; margin:.15em 0 .1em; letter-spacing:-.02em; text-transform:uppercase; }
+  .stripes { display:flex; height:8px; margin-top:10px; }
+  .stripes i { flex:1; } .stripes i:nth-child(1){background:var(--yellow)} .stripes i:nth-child(2){background:var(--orange)} .stripes i:nth-child(3){background:#fffaf0}
+  h2 { font-size:1.3rem; margin:2.2em 0 .5em; display:inline-block; background:var(--yellow); border:3px solid var(--line);
+    padding:4px 12px; box-shadow:4px 4px 0 var(--line); transform:rotate(-.6deg); text-transform:uppercase; letter-spacing:-.01em; }
+  h3 { font-size:1rem; margin:1.4em 0 .3em; color:var(--teal); text-transform:uppercase; letter-spacing:.06em; }
+  h3::before { content:"> "; color:var(--orange); }
+  p { margin:.5em 0; }
+  .sub { color:var(--mute); margin:.4em 0 0; font-size:.95rem; }
+  header.hero .sub { color:#d9efe9; }
+  .box, .task { background:var(--card); border:3px solid var(--line); border-radius:6px; padding:12px 14px; margin:14px 0; box-shadow:4px 4px 0 var(--line); }
+  .rule { border-left:12px solid var(--teal); }
+  .warn { border-left:12px solid var(--orange); }
+  .task { position:relative; }
+  .task .q { margin-bottom:8px; }
+  .row { margin:6px 0; }
+  .f { display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 3px; line-height:1.15; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  .f > span:first-child { border-bottom:2px solid var(--ink); padding:0 4px 2px; min-width:1.2em; text-align:center; }
+  .f > span:last-child { padding:2px 4px 0; min-width:1.2em; text-align:center; }
+  .mix { display:inline-flex; align-items:center; gap:2px; font-family:ui-monospace,Menlo,Consolas,monospace; }
+  input[type=text] { width:3.4em; font:inherit; font-family:ui-monospace,Menlo,Consolas,monospace; text-align:center; padding:3px 4px;
+    border:2.5px solid var(--line); border-radius:4px; background:#fff; color:var(--ink); }
+  select { font:inherit; font-family:ui-monospace,Menlo,Consolas,monospace; padding:3px 4px; border:2.5px solid var(--line); border-radius:4px; background:#fff; color:var(--ink); }
+  input:focus, select:focus, button:focus-visible { outline:3px solid var(--orange); outline-offset:1px; }
+  .ok { border-color:var(--ok) !important; background:#dff3e3 !important; }
+  .bad { border-color:var(--bad) !important; background:#fbe0e0 !important; }
+  label.opt { display:block; padding:6px 0; cursor:pointer; }
+  label.opt input { accent-color:var(--teal); width:1.1em; height:1.1em; vertical-align:-.15em; }
+  button { font-size:.95rem; font-weight:700; padding:8px 14px; border:3px solid var(--line); border-radius:4px; background:var(--orange); color:#fffaf0;
+    cursor:pointer; margin:8px 10px 0 0; box-shadow:3px 3px 0 var(--line); text-transform:uppercase; letter-spacing:.04em; }
+  button:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--line); }
+  button.ghost { background:var(--card); color:var(--ink); }
+  .msg { margin-top:8px; font-weight:700; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95rem; }
+  .msg.ok { color:var(--ok); background:none !important; }
+  .msg.bad { color:var(--bad); background:none !important; }
+  .sol { display:none; margin-top:10px; padding:8px 12px; background:#e6f3f1; border:2px dashed var(--teal); border-radius:4px; }
+  .sol.show { display:block; }
+  .score { position:fixed; right:12px; bottom:max(12px,env(safe-area-inset-bottom)); background:var(--ink); color:var(--yellow);
+    border:3px solid var(--line); border-radius:4px; padding:6px 12px; font-weight:700; box-shadow:4px 4px 0 var(--orange); font-size:.9rem; }
+  @media print { .score, button { display:none; } .sol { display:block; } body { background:#fff; } header.hero::after { display:none; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div class="tag">Übungsheft · offline · v1</div>
+  <h1>Bruchrechnung</h1>
+  <p class="sub">Erst selbst rechnen (Papier!), dann prüfen. Wer festhängt, klappt die Lösung mit Rechenweg auf.</p>
+  <div class="stripes"><i></i><i></i><i></i></div>
+</header>
+
+<div class="box">
+  <strong>So arbeitest du damit:</strong> Pro Abschnitt zuerst die Erklärung lesen, dann die Aufgaben ohne Hilfe lösen. Brüche gibst du in zwei Feldern ein (oben Zähler, unten Nenner). Gekürzt wird immer vollständig.
+</div>
+
+<!-- ===================== 1 ===================== -->
+<h2>1. Was ein Bruch ist</h2>
+
+<p>Ein Bruch {3/4} sagt: Ganzes in <strong>4</strong> gleich große Teile teilen (Nenner), <strong>3</strong> davon nehmen (Zähler). Der Bruchstrich bedeutet "geteilt durch": {3/4} = 3 : 4 = 0,75.</p>
+
+<div class="box rule">
+  <strong>Drei Sorten:</strong>
+  <p><strong>Echter Bruch:</strong> Zähler kleiner als Nenner, Wert unter 1. Beispiel {5/9}.</p>
+  <p><strong>Unechter Bruch:</strong> Zähler gleich oder größer als Nenner, Wert ab 1. Beispiele {15/8} und {12/12} (das ist genau 1).</p>
+  <p><strong>Gemischte Zahl:</strong> ganze Zahl plus echter Bruch. Beispiel {1|3/4} heißt 1 + {3/4}.</p>
+</div>
+
+<div class="box rule">
+  <strong>Umwandeln:</strong>
+  <p>Unechter Bruch zu gemischter Zahl: Zähler durch Nenner teilen. Ergebnis ist die ganze Zahl, der Rest wird der neue Zähler. {17/5}: 17 : 5 = 3 Rest 2, also {3|2/5}.</p>
+  <p>Gemischte Zahl zu unechtem Bruch: ganze Zahl mal Nenner plus Zähler. {2|3/4}: 2 · 4 + 3 = 11, also {11/4}.</p>
+</div>
+
+<div class="task" data-type="fill" data-answers='["3","2","5"]'>
+  <div class="q"><strong>1.1</strong> Wandle um: {17/5} = [[]] {[[]]/[[]]}</div>
+  <div class="sol">17 : 5 = 3 Rest 2. Also 3 ganze und {2/5}. Eintragen: 3, dann Zähler 2, Nenner 5.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["11"]'>
+  <div class="q"><strong>1.2</strong> {2|3/4} = {[[]]/4}</div>
+  <div class="sol">2 · 4 + 3 = 8 + 3 = 11. Also {11/4}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["35"]'>
+  <div class="q"><strong>1.3</strong> {4|3/8} = {[[]]/8}</div>
+  <div class="sol">4 · 8 + 3 = 32 + 3 = 35. Also {35/8}.</div>
+</div>
+
+<div class="task" data-type="choice">
+  <div class="q"><strong>1.4</strong> Welche dieser Brüche sind unechte Brüche? (mehrere möglich)</div>
+  <div class="opts" data-opts='[["{1/11}",false],["{15/8}",true],["{5/9}",false],["{12/12}",true],["{9/7}",true],["{7/10}",false]]'></div>
+  <div class="sol">Unecht heißt: Zähler gleich oder größer als Nenner. Das sind {15/8}, {12/12} und {9/7}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","3"]'>
+  <div class="q"><strong>1.5</strong> In der Klasse sind 24 Kinder, 8 tragen eine Brille. Welcher Anteil? Gekürzt: {[[]]/[[]]}</div>
+  <div class="sol">{8/24}. Beide durch 8 teilen: {1/3}.</div>
+</div>
+
+<!-- ===================== 2 ===================== -->
+<h2>2. Erweitern und Kürzen</h2>
+
+<div class="box rule">
+  <strong>Erweitern:</strong> Zähler und Nenner mit derselben Zahl malnehmen. Der Wert bleibt gleich, nur die Stückelung wird feiner.
+  <p>{3/4} = {3·5/4·5} = {15/20}</p>
+  <strong>Kürzen:</strong> Zähler und Nenner durch dieselbe Zahl teilen. Der Wert bleibt gleich.
+  <p>{18/24}: beide durch 6 teilen ergibt {3/4}.</p>
+  <p><strong>Vollständig kürzen</strong> heißt: durch die größte Zahl teilen, die in beide passt (den ggT). Findest du ihn nicht sofort, kürze in kleinen Schritten (erst durch 2, dann durch 3 ...), bis nichts mehr geht.</p>
+</div>
+
+<div class="box warn">
+  <strong>Wichtigster Fehler:</strong> Immer <em>malnehmen oder teilen</em>, niemals dieselbe Zahl addieren. {3/7} und {5/9} sind nicht gleich, auch wenn man bei {3/7} die 2 zu Zähler und Nenner addiert. Addieren ändert den Wert.
+</div>
+
+<h3>Ergänzen (Erweitern)</h3>
+
+<div class="task" data-type="fill" data-answers='["28"]'>
+  <div class="q"><strong>2.1</strong> {7/25} = {[[]]/100}</div>
+  <div class="sol">25 mal 4 ist 100. Also auch den Zähler mal 4: 7 · 4 = 28.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["24"]'>
+  <div class="q"><strong>2.2</strong> {7/8} = {21/[[]]}</div>
+  <div class="sol">Von 7 auf 21: mal 3. Also Nenner 8 · 3 = 24.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["35"]'>
+  <div class="q"><strong>2.3</strong> {5/6} = {[[]]/42}</div>
+  <div class="sol">42 : 6 = 7. Zähler 5 · 7 = 35.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["80"]'>
+  <div class="q"><strong>2.4</strong> {9/10} = {72/[[]]}</div>
+  <div class="sol">9 · 8 = 72, also auch 10 · 8 = 80.</div>
+</div>
+
+<h3>Vollständig kürzen</h3>
+
+<div class="task" data-type="fill" data-answers='["2","3"]'>
+  <div class="q"><strong>2.5</strong> {24/36} = {[[]]/[[]]}</div>
+  <div class="sol">ggT von 24 und 36 ist 12. 24 : 12 = 2, 36 : 12 = 3. Ergebnis {2/3}. Schrittweise: durch 2 gibt {12/18}, durch 2 gibt {6/9}, durch 3 gibt {2/3}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["3","4"]'>
+  <div class="q"><strong>2.6</strong> {45/60} = {[[]]/[[]]}</div>
+  <div class="sol">Beide durch 15: {3/4}. Oder durch 5 gibt {9/12}, dann durch 3 gibt {3/4}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["7","4"]'>
+  <div class="q"><strong>2.7</strong> {84/48} = {[[]]/[[]]}</div>
+  <div class="sol">Beide durch 12: {7/4}. Das ist ein unechter Bruch und bleibt so, solange nicht ausdrücklich eine gemischte Zahl verlangt ist.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","4"]'>
+  <div class="q"><strong>2.8</strong> {18/72} = {[[]]/[[]]}</div>
+  <div class="sol">Beide durch 18: {1/4}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["12","7"]'>
+  <div class="q"><strong>2.9</strong> {96/56} = {[[]]/[[]]}</div>
+  <div class="sol">Beide durch 8: {12/7}.</div>
+</div>
+
+<!-- ===================== 3 ===================== -->
+<h2>3. Brüche vergleichen</h2>
+
+<div class="box rule">
+  <strong>Gleiche Nenner:</strong> Der größere Zähler gewinnt. {5/9} ist größer als {4/9}.
+  <p><strong>Gleiche Zähler:</strong> Der kleinere Nenner gewinnt (größere Stücke). {3/8} ist größer als {3/10}.</p>
+  <p><strong>Sonst, Methode Hauptnenner:</strong> beide auf denselben Nenner erweitern, dann Zähler vergleichen.</p>
+  <p><strong>Sonst, Kreuzmultiplikation:</strong> {a/b} ? {c/d}. Rechne a · d und c · b. Wer das größere Produkt hat, ist der größere Bruch. Beispiel {3/7} ? {5/9}: 3 · 9 = 27 und 5 · 7 = 35, also {3/7} &lt; {5/9}.</p>
+  <p><strong>Schneller Trick:</strong> Liegt einer unter 1 und der andere über 1, ist die Sache klar. {10/12} &lt; 1 &lt; {9/7}.</p>
+</div>
+
+<div class="box warn">
+  <strong>Zwei Fallen:</strong> "Beim rechten Bruch sind Zähler und Nenner größer, also ist er größer" stimmt nicht. Und "ein Siebtel ist größer als ein Neuntel" ist zwar wahr, hilft aber bei {3/7} gegen {5/9} nicht, weil die Zähler verschieden sind.
+</div>
+
+<div class="task" data-type="select" data-answers='["<"]'>
+  <div class="q"><strong>3.1</strong> {3/10} ((<,=,>)) {3/8}</div>
+  <div class="sol">Gleiche Zähler, also gewinnt der kleinere Nenner. {3/10} ist kleiner als {3/8}.</div>
+</div>
+
+<div class="task" data-type="select" data-answers='[">"]'>
+  <div class="q"><strong>3.2</strong> {8/9} ((<,=,>)) {7/8}</div>
+  <div class="sol">Kreuzweise: 8 · 8 = 64 und 7 · 9 = 63. 64 ist größer, also {8/9} &gt; {7/8}.</div>
+</div>
+
+<div class="task" data-type="select" data-answers='["<"]'>
+  <div class="q"><strong>3.3</strong> {10/12} ((<,=,>)) {9/7}</div>
+  <div class="sol">{10/12} ist kleiner als 1, {9/7} größer als 1. Also {10/12} &lt; {9/7}.</div>
+</div>
+
+<div class="task" data-type="select" data-answers='[">"]'>
+  <div class="q"><strong>3.4</strong> {2/5} ((<,=,>)) {3/8}</div>
+  <div class="sol">2 · 8 = 16 und 3 · 5 = 15. {2/5} &gt; {3/8}. Zur Kontrolle: 0,4 gegen 0,375.</div>
+</div>
+
+<div class="task" data-type="select" data-answers='[">"]'>
+  <div class="q"><strong>3.5</strong> {7/12} ((<,=,>)) {5/9}</div>
+  <div class="sol">7 · 9 = 63 und 5 · 12 = 60. {7/12} &gt; {5/9}.</div>
+</div>
+
+<div class="task" data-type="select" data-answers='["<"]'>
+  <div class="q"><strong>3.6</strong> {11/13} ((<,=,>)) {12/14}</div>
+  <div class="sol">11 · 14 = 154 und 12 · 13 = 156. {11/13} &lt; {12/14}. (Hier liegt jeweils ein Stück bis zum Ganzen: 2/13 gegen 2/14. Der Bruch mit dem kleineren Fehlstück ist größer.)</div>
+</div>
+
+<div class="task" data-type="choice">
+  <div class="q"><strong>3.7</strong> Vergleiche {3/7} und {5/9}. Welche Aussage mit Begründung stimmt?</div>
+  <div class="opts" data-single="1" data-opts='[
+   ["{3/7} &lt; {5/9}, denn Zähler und Nenner sind rechts größer.",false],
+   ["{3/7} &lt; {5/9}, denn nach Erweitern auf den Hauptnenner ist der linke Zähler kleiner: 3 · 9 &lt; 5 · 7.",true],
+   ["{3/7} = {5/9}, denn durch Addition von 2 zu Zähler und Nenner ändert sich der Wert nicht.",false],
+   ["{3/7} &gt; {5/9}, denn ein Siebtel ist größer als ein Neuntel.",false]]'></div>
+  <div class="sol">Nur die zweite Begründung ist sauber. Gemeinsamer Nenner 63: {27/63} gegen {35/63}.</div>
+</div>
+
+<!-- ===================== 4 ===================== -->
+<h2>4. Verhältnisse</h2>
+
+<div class="box rule">
+  Ein Verhältnis a : b ist ein Bruch {a/b} in anderer Schreibweise. Gleiche Verhältnisse erkennst du durch Kürzen oder Erweitern. 16 : 10 ist dasselbe wie 8 : 5, denn beide durch 2.
+  <p>Bei Monitoren: Breite durch Höhe teilen und mit dem gegebenen Verhältnis vergleichen.</p>
+</div>
+
+<div class="task" data-type="choice">
+  <div class="q"><strong>4.1</strong> Ein Monitor hat das Seitenverhältnis 16 : 10 (also 8 : 5). Welche Maße passen? (mehrere möglich)</div>
+  <div class="opts" data-opts='[["B 48 cm, H 30 cm",true],["B 56 cm, H 35 cm",true],["B 30 cm, H 48 cm",false],["B 40 cm, H 24 cm",false],["B 64 cm, H 40 cm",true]]'></div>
+  <div class="sol">Prüfe B : H gekürzt. 48 : 30 = 8 : 5 passt. 56 : 35 = 8 : 5 passt. 30 : 48 ist 5 : 8, also verdreht. 40 : 24 = 5 : 3 passt nicht. 64 : 40 = 8 : 5 passt.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["2","3"]'>
+  <div class="q"><strong>4.2</strong> Mischverhältnis 12 : 18, vollständig gekürzt: [[]] : [[]]</div>
+  <div class="sol">Beide durch 6: 2 : 3.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["45"]'>
+  <div class="q"><strong>4.3</strong> Ein Bildschirm im Format 16 : 9 ist 80 cm breit. Wie hoch ist er (in cm)? [[]]</div>
+  <div class="sol">80 : 16 = 5, also ist ein "Teil" 5 cm. Höhe: 9 · 5 = 45 cm.</div>
+</div>
+
+<!-- ===================== 5 ===================== -->
+<h2>5. Rechnen mit Brüchen</h2>
+
+<div class="box rule">
+  <strong>Addieren und Subtrahieren:</strong> erst auf gemeinsamen Nenner bringen, dann nur die Zähler rechnen, der Nenner bleibt.
+  <p>{1/4} + {2/3}: Hauptnenner 12. {3/12} + {8/12} = {11/12}.</p>
+  <strong>Multiplizieren:</strong> Zähler mal Zähler, Nenner mal Nenner. Vorher kürzen spart Arbeit.
+  <p>{2/3} · {3/8} = {6/24} = {1/4}.</p>
+  <strong>Dividieren:</strong> mit dem Kehrwert malnehmen. {3/4} : {3/8} = {3/4} · {8/3} = {24/12} = 2.
+</div>
+
+<div class="task" data-type="fill" data-answers='["11","12"]'>
+  <div class="q"><strong>5.1</strong> {1/4} + {2/3} = {[[]]/[[]]}</div>
+  <div class="sol">Hauptnenner 12: {3/12} + {8/12} = {11/12}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["7","20"]'>
+  <div class="q"><strong>5.2</strong> {3/5} - {1/4} = {[[]]/[[]]}</div>
+  <div class="sol">Hauptnenner 20: {12/20} - {5/20} = {7/20}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","4"]'>
+  <div class="q"><strong>5.3</strong> {2/3} · {3/8} = {[[]]/[[]]} (gekürzt)</div>
+  <div class="sol">{6/24}, durch 6 gekürzt ist das {1/4}. Alternativ vorab kürzen: die 3 oben und die 3 unten fallen weg, dann {2/8} = {1/4}.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["2"]'>
+  <div class="q"><strong>5.4</strong> {3/4} : {3/8} = [[]]</div>
+  <div class="sol">Mit Kehrwert: {3/4} · {8/3} = {24/12} = 2.</div>
+</div>
+
+<div class="task" data-type="fill" data-answers='["1","2"]'>
+  <div class="q"><strong>5.5</strong> {5/6} - {1/3} = {[[]]/[[]]} (gekürzt)</div>
+  <div class="sol">{5/6} - {2/6} = {3/6} = {1/2}.</div>
+</div>
+
+</main>
+
+<div class="score" id="score">0 von 0 richtig</div>
+
+<script>
+(function () {
+  function frac(n, d) { return '<span class="f"><span>' + n + '</span><span>' + d + '</span></span>'; }
+
+  // 1) Brüche {a/b} und {w|a/b} sowie Eingabefelder [[]] und Auswahl ((<,=,>)) in Text umwandeln
+  var FR = /\{(?:(\d+)\|)?([^{}\/|]+)\/([^{}\/|]+)\}/g;
+  function convert(html) {
+    html = html.replace(FR, function (m, w, a, b) {
+      var f = frac(a, b);
+      return w ? '<span class="mix">' + w + f + '</span>' : f;
+    });
+    html = html.replace(/\(\(([^)]*)\)\)/g, function (m, list) {
+      var opts = list.split(',').map(function (x) { return '<option value="' + x + '">' + x + '</option>'; });
+      return '<select><option value="">?</option>' + opts.join('') + '</select>';
+    });
+    html = html.replace(/\[\[\]\]/g, '<input type="text" inputmode="numeric" autocomplete="off">');
+    return html;
+  }
+  function decode(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
+
+  var tasks = document.querySelectorAll('.task');
+  var total = tasks.length, solved = 0;
+  var scoreEl = document.getElementById('score');
+  function updateScore() { scoreEl.textContent = solved + ' von ' + total + ' richtig'; }
+  updateScore();
+
+  // Textstellen in Erklärungen (box) ebenfalls umwandeln
+  document.querySelectorAll('.box, h3, p').forEach(function (el) {
+    if (el.closest('.task')) return;
+    el.innerHTML = convert(el.innerHTML);
+  });
+
+  tasks.forEach(function (task) {
+    var type = task.getAttribute('data-type');
+    var q = task.querySelector('.q');
+    var sol = task.querySelector('.sol');
+    q.innerHTML = convert(q.innerHTML);
+    sol.innerHTML = convert(sol.innerHTML);
+
+    var answers = [];
+    try { answers = JSON.parse(task.getAttribute('data-answers') || '[]').map(decode); } catch (e) {}
+    var done = false;
+
+    if (type === 'choice') {
+      var holder = task.querySelector('.opts');
+      var opts = JSON.parse(holder.getAttribute('data-opts'));
+      var single = holder.getAttribute('data-single') === '1';
+      var name = 'r' + Math.random().toString(36).slice(2);
+      opts.forEach(function (o, i) {
+        var l = document.createElement('label');
+        l.className = 'opt';
+        l.innerHTML = '<input type="' + (single ? 'radio' : 'checkbox') + '" name="' + name + '" data-ok="' + o[1] + '"> ' + convert(o[0]);
+        holder.appendChild(l);
+      });
+    }
+
+    var msg = document.createElement('div');
+    msg.className = 'msg';
+    var bCheck = document.createElement('button'); bCheck.textContent = 'Prüfen';
+    var bSol = document.createElement('button'); bSol.textContent = 'Lösung'; bSol.className = 'ghost';
+    task.appendChild(bCheck); task.appendChild(bSol); task.appendChild(msg);
+    task.appendChild(sol);
+
+    bSol.onclick = function () { sol.classList.toggle('show'); };
+
+    bCheck.onclick = function () {
+      var good = true;
+      if (type === 'choice') {
+        task.querySelectorAll('input[type=checkbox],input[type=radio]').forEach(function (c) {
+          var want = c.getAttribute('data-ok') === 'true';
+          if (c.checked !== want) good = false;
+        });
+      } else {
+        var fields = task.querySelectorAll('input[type=text],select');
+        fields.forEach(function (f, i) {
+          var val = (f.value || '').trim().replace(',', '.');
+          var ok = val === String(answers[i]);
+          f.classList.toggle('ok', ok);
+          f.classList.toggle('bad', !ok);
+          if (!ok) good = false;
+        });
+      }
+      msg.textContent = good ? 'Richtig.' : 'Noch nicht. Rechne es auf Papier nach oder öffne die Lösung.';
+      msg.className = 'msg ' + (good ? 'ok' : 'bad');
+      if (good && !done) { done = true; solved++; updateScore(); }
+    };
+  });
+})();
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+</body>
+</html>
