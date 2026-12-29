@@ -277,9 +277,9 @@ test('isISODate und Datumshilfen', () => {
   assert.equal(L.esc('<a href="x">&\'</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;');
 });
 
-test('Reserve (rir) bleibt in der Sicherung erhalten, Unsinn wird verworfen', () => {
-  const mk = rir => backupJson({ sessions: { a: { date: '2026-10-01', unit: 'Push', exercises: [{ name: 'X', rir, sets: [{ w: '1', r: '2' }] }], updatedAt: 1 } } });
-  assert.equal(L.parseBackup(mk(2)).data.sessions.a.exercises[0].rir, 2);
-  assert.equal(L.parseBackup(mk(0)).data.sessions.a.exercises[0].rir, 0);
-  for (const bad of [-1, 1.5, 'zwei', null, 12]) assert.ok(!('rir' in L.parseBackup(mk(bad)).data.sessions.a.exercises[0]));
+test('Reserve (rir) je Satz bleibt in der Sicherung erhalten, Unsinn wird verworfen', () => {
+  const mk = rir => backupJson({ sessions: { a: { date: '2026-10-01', unit: 'Push', exercises: [{ name: 'X', sets: [{ w: '1', r: '2', rir }] }], updatedAt: 1 } } });
+  assert.equal(L.parseBackup(mk(2)).data.sessions.a.exercises[0].sets[0].rir, 2);
+  assert.equal(L.parseBackup(mk(0)).data.sessions.a.exercises[0].sets[0].rir, 0);
+  for (const bad of [-1, 1.5, 'zwei', null, 12]) assert.ok(!('rir' in L.parseBackup(mk(bad)).data.sessions.a.exercises[0].sets[0]));
 });

@@ -225,14 +225,13 @@ function startDraft(unit,planId){
 function editSession(id){
   const s=S.sessions.get(id);if(!s)return;
   const d=clone(s);
-  S.draft={id,date:d.date,unit:d.unit,note:d.note||'',plan:'',exercises:(d.exercises||[]).map(e=>({name:e.name,weste:!!e.weste,griffe:!!e.griffe,rir:Number.isInteger(e.rir)?e.rir:null,sets:(e.sets||[]).map(x=>({w:x.w??'',r:x.r??''}))}))};
+  S.draft={id,date:d.date,unit:d.unit,note:d.note||'',plan:'',exercises:(d.exercises||[]).map(e=>({name:e.name,weste:!!e.weste,griffe:!!e.griffe,sets:(e.sets||[]).map(x=>({w:x.w??'',r:x.r??'',...(Number.isInteger(x.rir)?{rir:x.rir}:{})}))}))};
   persistDraft();S.tab='log';S.confirm=null;S.exMenu=null;S.infoOpen=null;S.timerOpen=null;S.swap=null;S.swapPending=null;S.showMeta=false;S.showNote=false;render();window.scrollTo(0,0);
 }
 async function commitDraft(){
   const d=S.draft;if(!d||S.busy)return;
   const exercises=d.exercises.map(e=>({name:String(e.name).trim(),weste:!!e.weste,griffe:!!e.griffe,
-    sets:e.sets.filter(s=>String(s.w).trim()||String(s.r).trim()).map(s=>({w:cleanW(s.w),r:String(s.r).trim()})),
-    ...(Number.isInteger(e.rir)?{rir:e.rir}:{})}))
+    sets:e.sets.filter(s=>String(s.w).trim()||String(s.r).trim()).map(s=>({w:cleanW(s.w),r:String(s.r).trim(),...(Number.isInteger(s.rir)?{rir:s.rir}:{})}))}))
     .filter(e=>e.name&&e.sets.length);
   if(!exercises.length&&!d.note.trim()){toast('Trag mindestens einen Satz ein.');return}
   const id=d.id||`${d.date}_${SLUG[d.unit]||'x'}_${Date.now().toString(36)}`;
@@ -286,8 +285,12 @@ function viewDraft(){
       :`<button class="btn ghost" data-act="discard">${d.id?'Abbrechen':'Verwerfen'}</button>`}
   </div>`;
 }
-function rirText(v){return v===0?'0: bis zum Muskelversagen':v===1||v===2?v+': ideal, kräftig und kontrolliert':v===3?'3: noch recht locker':'4+: sehr locker, ruhig mehr Gewicht'}
-function rirTag(e){return Number.isInteger(e.rir)?`<span class="tag" title="Wiederholungen bis zum Muskelversagen">Reserve ${e.rir===4?'4+':e.rir}</span>`:''}
+let rirLP=0,rirTm=null;   // Zeitpunkt des letzten langen Drucks (unterdrückt den folgenden Klick)
+function rirTag(e){
+  const v=(e.sets||[]).map(s=>Number.isInteger(s.rir)?s.rir:null);
+  if(v.some(x=>x!==null))return `<span class="tag" title="Wiederholungen bis zum Muskelversagen je Satz">Reserve ${v.map(x=>x===null?'–':x).join('·')}</span>`;
+  return Number.isInteger(e.rir)?`<span class="tag" title="Wiederholungen bis zum Muskelversagen">Reserve ${e.rir===4?'4+':e.rir}</span>`:'';
+}
 function exCard(e,i,d){
   const last=lastFor(e.name,d.id,d.date);
   const k=weightKinds(e.name);
@@ -303,7 +306,9 @@ function exCard(e,i,d){
     else if(bodyweight&&!s.w) w=`<div class="bw ${e.weste?'w':''}">${e.weste?'+'+WESTE_KG+' kg Weste':'Körpergewicht'}</div>`;
     else w=`<input class="in" inputmode="decimal" data-ei="${i}" data-si="${j}" data-f="w" value="${esc(s.w)}" placeholder="${esc(ph&&ph.w?ph.w+' kg':'kg')}" aria-label="Gewicht Satz ${j+1}">`;
     const chk=d.id?'':`<button class="chk ${s.done?'on':''}" data-act="setDone" data-ei="${i}" data-si="${j}" aria-pressed="${!!s.done}" aria-label="Satz ${j+1} fertig">${ICON.ok}</button>`;
-    return `<div class="set ${s.done?'done':''} ${d.id?'nochk':''}"><span class="sn">${j+1}</span>${w}<input class="in" inputmode="numeric" data-ei="${i}" data-si="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(ph&&ph.r?ph.r+' Wdh':'Wdh')}" aria-label="Wiederholungen Satz ${j+1}">${chk}</div>`;
+    const hasR=Number.isInteger(s.rir);
+    const rb=`<button class="rirb ${hasR?'on':''}" data-act="rirSet" data-ei="${i}" data-si="${j}" aria-label="Reserve Satz ${j+1}: ${hasR?s.rir+' Wiederholungen übrig':'nicht angegeben'}. Tippen erhöht, lange drücken löscht." title="Reps in Reserve: tippen +1, halten löscht">${hasR?`<b>${s.rir}</b>`:'<b>–</b>'}<small>RIR</small></button>`;
+    return `<div class="set ${s.done?'done':''} ${d.id?'nochk':''}"><span class="sn">${j+1}</span>${w}<input class="in" inputmode="numeric" data-ei="${i}" data-si="${j}" data-f="r" value="${esc(s.r)}" placeholder="${esc(ph&&ph.r?ph.r+' Wdh':'Wdh')}" aria-label="Wiederholungen Satz ${j+1}">${rb}${chk}</div>`;
   }).join('');
   const canCopy=last&&(k.numeric||k.text.length)&&(last.ex.sets||[]).some(s=>String(s.w).trim());
   const menu=S.exMenu===i;
@@ -346,11 +351,6 @@ function exCard(e,i,d){
       ${showGriffe?`<button class="chip ${e.griffe?'on':''}" data-act="flag" data-k="griffe" data-ei="${i}" aria-pressed="${e.griffe}">Push-up-Griffe</button>`:''}
     </div>`:''}
     <div class="sets">${rows}</div>
-    <div class="rir" role="group" aria-label="Reserve: Wiederholungen bis zum Muskelversagen">
-      <span class="lbl">Reserve</span>
-      ${[0,1,2,3,4].map(v=>`<button class="chip ${e.rir===v?'on':''}" data-act="rir" data-v="${v}" data-ei="${i}" aria-pressed="${e.rir===v}" aria-label="${v===4?'4 oder mehr':v} Wiederholungen übrig">${v===4?'4+':v}</button>`).join('')}
-      <span class="hint">${e.rir==null?'Wie viele Wdh. wären noch gegangen?':rirText(e.rir)}</span>
-    </div>
     <div class="ex-foot">
       <button class="btn sm gold rest-start" data-act="restStart" data-ei="${i}">${(T&&T.name===e.name&&!T.done)?'■ Pause stoppen':'▶ Pause starten'}</button>
       <button class="btn sm ghost" data-act="addSet" data-ei="${i}">+ Satz</button>
@@ -791,6 +791,13 @@ let toastT=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2600)}
 
 /* ---------- events ---------- */
+document.addEventListener('pointerdown',ev=>{
+  const b=ev.target.closest&&ev.target.closest('.rirb');if(!b||!S.draft)return;
+  clearTimeout(rirTm);
+  rirTm=setTimeout(()=>{const st=S.draft&&S.draft.exercises[+b.dataset.ei]&&S.draft.exercises[+b.dataset.ei].sets[+b.dataset.si];if(!st)return;rirLP=Date.now();delete st.rir;persistDraft();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}},500);
+});
+for(const n of ['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(n,ev=>{if(n==='pointermove'&&!(ev.target.closest&&ev.target.closest('.rirb')))return;clearTimeout(rirTm)},true);
+document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.rirb'))ev.preventDefault()});
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,d=S.draft;
@@ -829,7 +836,7 @@ document.addEventListener('click',async ev=>{
     case 'showTbl':S.showTbl=true;render();break;
     case 'cyc':{const e=d.exercises[ei];const vals=['',...weightKinds(e.name).text];const cur=vals.indexOf(e.sets[si].w);e.sets[si].w=vals[(cur+1)%vals.length];persistDraft();
       b.textContent=e.sets[si].w||'wählen';b.classList.toggle('on',!!e.sets[si].w);break}
-    case 'rir':{const e=d.exercises[ei],v=+b.dataset.v;e.rir=e.rir===v?null:v;persistDraft();render();break}
+    case 'rirSet':{if(Date.now()-rirLP<700){rirLP=0;break}const st=d.exercises[ei].sets[si];st.rir=Number.isInteger(st.rir)?Math.min(9,st.rir+1):0;persistDraft();render();break}
     case 'flag':{const e=d.exercises[ei];e[b.dataset.k]=!e[b.dataset.k];persistDraft();render();break}
     case 'copyW':{const e=d.exercises[ei];const last=lastFor(e.name,d.id,d.date);if(!last)break;
       last.ex.sets.forEach((s,j)=>{if(!e.sets[j])e.sets.push({w:'',r:''});e.sets[j].w=s.w||''});persistDraft();render();break}

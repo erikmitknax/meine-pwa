@@ -235,7 +235,7 @@
     for (const e of Array.isArray(s.exercises) ? s.exercises : []) {
       if (!isObj(e)) continue; const name = String(e.name ?? '').trim(); if (!name) continue;
       const sets = [];
-      for (const st of Array.isArray(e.sets) ? e.sets : []) { if (!isObj(st)) continue; sets.push({ w: cleanW(st.w ?? ''), r: String(st.r ?? '').trim() }); }
+      for (const st of Array.isArray(e.sets) ? e.sets : []) { if (!isObj(st)) continue; const o = { w: cleanW(st.w ?? ''), r: String(st.r ?? '').trim() }; if (Number.isInteger(st.rir) && st.rir >= 0 && st.rir <= 9) o.rir = st.rir; sets.push(o); }   // rir: gefühlte Wiederholungen bis zum Muskelversagen je Satz (optional)
       const ex = { name, weste: !!e.weste, griffe: !!e.griffe, sets };
       if (Number.isInteger(e.rir) && e.rir >= 0 && e.rir <= 9) ex.rir = e.rir;   // gefühlte Wiederholungen bis zum Muskelversagen (optional)
       exercises.push(ex);
