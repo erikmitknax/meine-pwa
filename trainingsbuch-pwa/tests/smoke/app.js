@@ -371,10 +371,16 @@ const server = http.createServer((req, res) => {
   ok(rb(0, 0).querySelector('b').textContent === '0' && rb(0, 0).classList.contains('on'), '1. Tipp: 0');
   c9('.rirb[data-ei="0"][data-si="0"]'); await tick(); c9('.rirb[data-ei="0"][data-si="0"]'); await tick();
   ok(rb(0, 0).querySelector('b').textContent === '2' && rb(0, 1).querySelector('b').textContent === '–', 'jeder Tipp erhöht um 1, andere Sätze bleiben leer');
-  rb(0, 0).dispatchEvent(new w9.MouseEvent('pointerdown', { bubbles: true })); await tick(650);
+  rb(0, 0).dispatchEvent(new w9.MouseEvent('pointerdown', { bubbles: true, clientX: 50, clientY: 50 }));
+  rb(0, 0).dispatchEvent(new w9.MouseEvent('pointermove', { bubbles: true, clientX: 53, clientY: 52 })); await tick(650);   // leichtes Zittern bricht nicht ab
   rb(0, 0).dispatchEvent(new w9.MouseEvent('pointerup', { bubbles: true })); rb(0, 0).click(); await tick();
   ok(rb(0, 0).querySelector('b').textContent === '–' && !('rir' in L9('tb_draft').exercises[0].sets[0]), 'gedrückt halten löscht (der Klick danach zählt nicht)');
   c9('.rirb[data-ei="0"][data-si="1"]'); await tick(); c9('.rirb[data-ei="0"][data-si="1"]'); await tick();
+  c9('.rirb[data-ei="0"][data-si="2"]'); await tick(); rb(0, 2).dispatchEvent(new w9.MouseEvent('contextmenu', { bubbles: true, cancelable: true })); await tick();
+  ok(rb(0, 2).querySelector('b').textContent === '–', 'auch das „Kontextmenü“ des Handys beim langen Drücken löscht');
+  rb(0, 1).dispatchEvent(new w9.MouseEvent('pointerdown', { bubbles: true, clientX: 5, clientY: 5 }));
+  rb(0, 1).dispatchEvent(new w9.MouseEvent('pointermove', { bubbles: true, clientX: 60, clientY: 5 })); await tick(650);
+  ok(rb(0, 1).querySelector('b').textContent === '1', 'wer den Finger wegzieht (Scrollen), löscht nichts');
   t9(q9('input[data-ei="0"][data-si="0"][data-f="r"]'), '8'); t9(q9('input[data-ei="0"][data-si="1"][data-f="r"]'), '7'); await tick();
   c9('[data-act="save"]'); await tick(100);
   const saved9 = Object.values(L9('tb_sessions')).find(s => s.date !== '2026-10-01');

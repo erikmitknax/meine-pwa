@@ -791,13 +791,22 @@ let toastT=null;
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},2600)}
 
 /* ---------- events ---------- */
+function rirClear(b){
+  clearTimeout(rirTm);if(!S.draft||Date.now()-rirLP<300)return;
+  const ex=S.draft.exercises[+b.dataset.ei],st=ex&&ex.sets[+b.dataset.si];if(!st)return;
+  rirLP=Date.now();delete st.rir;persistDraft();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
+}
+let rirXY=null;
 document.addEventListener('pointerdown',ev=>{
   const b=ev.target.closest&&ev.target.closest('.rirb');if(!b||!S.draft)return;
-  clearTimeout(rirTm);
-  rirTm=setTimeout(()=>{const st=S.draft&&S.draft.exercises[+b.dataset.ei]&&S.draft.exercises[+b.dataset.ei].sets[+b.dataset.si];if(!st)return;rirLP=Date.now();delete st.rir;persistDraft();render();if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}},500);
+  clearTimeout(rirTm);rirXY=[ev.clientX,ev.clientY];
+  rirTm=setTimeout(()=>rirClear(b),500);
 });
-for(const n of ['pointerup','pointercancel','pointerleave','pointermove'])document.addEventListener(n,ev=>{if(n==='pointermove'&&!(ev.target.closest&&ev.target.closest('.rirb')))return;clearTimeout(rirTm)},true);
-document.addEventListener('contextmenu',ev=>{if(ev.target.closest&&ev.target.closest('.rirb'))ev.preventDefault()});
+document.addEventListener('pointermove',ev=>{if(rirXY&&Math.hypot(ev.clientX-rirXY[0],ev.clientY-rirXY[1])>12){clearTimeout(rirTm);rirXY=null}},true);   // kleines Zittern des Fingers zählt nicht
+document.addEventListener('pointerup',()=>{clearTimeout(rirTm);rirXY=null},true);
+document.addEventListener('scroll',()=>clearTimeout(rirTm),true);
+// Android löst beim langen Drücken „contextmenu“ aus (und bricht dabei manchmal den Pointer ab): das zählt ebenfalls als Löschen.
+document.addEventListener('contextmenu',ev=>{const b=ev.target.closest&&ev.target.closest('.rirb');if(!b)return;ev.preventDefault();rirClear(b)});
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]');if(!b||b.disabled)return;
   const a=b.dataset.act,d=S.draft;
