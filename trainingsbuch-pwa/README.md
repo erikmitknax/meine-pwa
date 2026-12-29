@@ -34,6 +34,9 @@ Zahnrad oben rechts. Alle Abschnitte sind eingeklappt und lassen sich einzeln au
 
 Beim Training auf „…“ der Übung, dann **⇄ Übung tauschen**: Vorschläge aus der Einheit antippen oder eine beliebige Übung eintippen. Die neue Übung steht an derselben Stelle mit derselben Satzanzahl, die übrigen Übungen und die Reihenfolge bleiben. Schon eingetragene Sätze der alten Übung gehen verloren (mit Rückfrage), eine laufende Pause dafür wird gestoppt. Der Plan selbst bleibt unverändert, getauscht wird nur im aktuellen Training.
 
+### Reserve (Wiederholungen bis zum Muskelversagen)
+Unter den Sätzen jeder Übung wählst du optional **0 · 1 · 2 · 3 · 4+**: Wie viele Wiederholungen hättest du noch geschafft? 1–2 gilt als guter Bereich (kräftig, aber kontrolliert). Nochmal tippen nimmt die Auswahl zurück. Die Reserve steht als Marke „Reserve 2“ im Verlauf, im Fortschritt und beim Eintrag „Zuletzt …“ und ist in der Sicherung enthalten.
+
 ## Satz fertig, Restzeit und Trainingsdauer
 
 - Jeder Satz hat rechts einen **Haken**. Sind Gewicht oder Wiederholungen noch leer, übernimmt der Haken die grauen Werte vom letzten Training.

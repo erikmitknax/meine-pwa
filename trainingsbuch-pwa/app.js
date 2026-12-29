@@ -225,13 +225,14 @@ function startDraft(unit,planId){
 function editSession(id){
   const s=S.sessions.get(id);if(!s)return;
   const d=clone(s);
-  S.draft={id,date:d.date,unit:d.unit,note:d.note||'',plan:'',exercises:(d.exercises||[]).map(e=>({name:e.name,weste:!!e.weste,griffe:!!e.griffe,sets:(e.sets||[]).map(x=>({w:x.w??'',r:x.r??''}))}))};
+  S.draft={id,date:d.date,unit:d.unit,note:d.note||'',plan:'',exercises:(d.exercises||[]).map(e=>({name:e.name,weste:!!e.weste,griffe:!!e.griffe,rir:Number.isInteger(e.rir)?e.rir:null,sets:(e.sets||[]).map(x=>({w:x.w??'',r:x.r??''}))}))};
   persistDraft();S.tab='log';S.confirm=null;S.exMenu=null;S.infoOpen=null;S.timerOpen=null;S.swap=null;S.swapPending=null;S.showMeta=false;S.showNote=false;render();window.scrollTo(0,0);
 }
 async function commitDraft(){
   const d=S.draft;if(!d||S.busy)return;
   const exercises=d.exercises.map(e=>({name:String(e.name).trim(),weste:!!e.weste,griffe:!!e.griffe,
-    sets:e.sets.filter(s=>String(s.w).trim()||String(s.r).trim()).map(s=>({w:cleanW(s.w),r:String(s.r).trim()}))}))
+    sets:e.sets.filter(s=>String(s.w).trim()||String(s.r).trim()).map(s=>({w:cleanW(s.w),r:String(s.r).trim()})),
+    ...(Number.isInteger(e.rir)?{rir:e.rir}:{})}))
     .filter(e=>e.name&&e.sets.length);
   if(!exercises.length&&!d.note.trim()){toast('Trag mindestens einen Satz ein.');return}
   const id=d.id||`${d.date}_${SLUG[d.unit]||'x'}_${Date.now().toString(36)}`;
@@ -285,6 +286,8 @@ function viewDraft(){
       :`<button class="btn ghost" data-act="discard">${d.id?'Abbrechen':'Verwerfen'}</button>`}
   </div>`;
 }
+function rirText(v){return v===0?'0: bis zum Muskelversagen':v===1||v===2?v+': ideal, kräftig und kontrolliert':v===3?'3: noch recht locker':'4+: sehr locker, ruhig mehr Gewicht'}
+function rirTag(e){return Number.isInteger(e.rir)?`<span class="tag" title="Wiederholungen bis zum Muskelversagen">Reserve ${e.rir===4?'4+':e.rir}</span>`:''}
 function exCard(e,i,d){
   const last=lastFor(e.name,d.id,d.date);
   const k=weightKinds(e.name);
@@ -310,7 +313,7 @@ function exCard(e,i,d){
       <input class="ex-name" list="exlist" data-ei="${i}" data-f="name" value="${esc(e.name)}" aria-label="Übungsname">
     </div>
     <div class="ex-sub">
-      <span class="last">${last?`Zuletzt ${esc(fmtShort(last.date))}: <b class="num">${esc((last.ex.sets||[]).map(setStr).join(' · '))}</b>${last.ex.weste?' <span class="tag">Weste</span>':''}${last.ex.griffe?' <span class="tag">Griffe</span>':''}`:'Neue Übung'}</span>
+      <span class="last">${last?`Zuletzt ${esc(fmtShort(last.date))}: <b class="num">${esc((last.ex.sets||[]).map(setStr).join(' · '))}</b>${last.ex.weste?' <span class="tag">Weste</span>':''}${last.ex.griffe?' <span class="tag">Griffe</span>':''}${rirTag(last.ex)}`:'Neue Übung'}</span>
       <button class="tpill" data-act="timerEdit" data-ei="${i}" aria-expanded="${S.timerOpen===i}" aria-label="Pausentimer für ${esc(e.name)}">${esc(fmtSec(restFor(e.name)))}</button>
       <button class="ic info-btn ${info?'has':''}" data-act="info" data-ei="${i}" aria-expanded="${infoOpen}" aria-label="Hinweis zu ${esc(e.name)}">i</button>
       <button class="ic" data-act="exMenu" data-ei="${i}" aria-expanded="${menu}" aria-label="Optionen für ${esc(e.name)}">${ICON.more}</button>
@@ -343,6 +346,11 @@ function exCard(e,i,d){
       ${showGriffe?`<button class="chip ${e.griffe?'on':''}" data-act="flag" data-k="griffe" data-ei="${i}" aria-pressed="${e.griffe}">Push-up-Griffe</button>`:''}
     </div>`:''}
     <div class="sets">${rows}</div>
+    <div class="rir" role="group" aria-label="Reserve: Wiederholungen bis zum Muskelversagen">
+      <span class="lbl">Reserve</span>
+      ${[0,1,2,3,4].map(v=>`<button class="chip ${e.rir===v?'on':''}" data-act="rir" data-v="${v}" data-ei="${i}" aria-pressed="${e.rir===v}" aria-label="${v===4?'4 oder mehr':v} Wiederholungen übrig">${v===4?'4+':v}</button>`).join('')}
+      <span class="hint">${e.rir==null?'Wie viele Wdh. wären noch gegangen?':rirText(e.rir)}</span>
+    </div>
     <div class="ex-foot">
       <button class="btn sm gold rest-start" data-act="restStart" data-ei="${i}">${(T&&T.name===e.name&&!T.done)?'■ Pause stoppen':'▶ Pause starten'}</button>
       <button class="btn sm ghost" data-act="addSet" data-ei="${i}">+ Satz</button>
@@ -388,7 +396,7 @@ function sessionCard(s){
       <span class="s-date">${esc(fmtDay(s.date))}</span><span class="badge">${esc(s.unit)}</span>
       <span class="s-meta">${n} ${n===1?'Übung':'Übungen'}${s.dur?' · '+esc(L.fmtDur(s.dur)):''}${s.note?' · mit Notiz':''}</span>
     </button>
-    ${open?`<dl class="s-ex">${(s.exercises||[]).map(e=>`<dt title="${esc(e.name)}">${esc(e.name)}</dt><dd>${esc((e.sets||[]).map(setStr).join(' · '))}${e.weste?'<span class="tag">Weste</span>':''}${e.griffe?'<span class="tag">Griffe</span>':''}</dd>`).join('')}</dl>
+    ${open?`<dl class="s-ex">${(s.exercises||[]).map(e=>`<dt title="${esc(e.name)}">${esc(e.name)}</dt><dd>${esc((e.sets||[]).map(setStr).join(' · '))}${e.weste?'<span class="tag">Weste</span>':''}${e.griffe?'<span class="tag">Griffe</span>':''}${rirTag(e)}</dd>`).join('')}</dl>
     ${s.note?`<p class="note">${esc(s.note)}</p>`:''}
     <div class="s-foot">
       ${S.confirm==='edit:'+s.id?`<span class="confirm">Offenes Training ersetzen? <button class="btn sm danger" data-act="editYes" data-id="${esc(s.id)}">Ersetzen</button><button class="btn sm ghost" data-act="cancelConfirm">Nein</button></span>`
@@ -478,7 +486,7 @@ function viewProg(){
     ${pts.length>1?`<p class="trendline ${dir}">${diff>0?'▲':diff<0?'▼':'■'} ${sign}${esc(fmtNum(diff))} ${esc(M.unit)}${isNaN(pct)?'':` (${sign}${esc(fmtNum(Math.round(pct*10)/10))} %)`} seit ${esc(fmtShort(first.date))}</p>`:''}
     ${chartSVG(pts,M.unit,sel)}
     ${M.all?'<p class="legend"><i class="lg-top"></i>Top-Satz <i class="lg-dot"></i>weitere Sätze <i class="lg-trend"></i>Trend</p>':''}
-    <div class="setlist"><span class="lbl">Sätze am ${esc(fmtShort(cur.date))}</span>${setsOf.length?setsOf.map(st=>`<span class="setchip">${esc(setStr(st))}</span>`).join(''):'<span class="hint">Keine Sätze</span>'}${cur.e.weste?'<span class="tag">Weste</span>':''}${cur.e.griffe?'<span class="tag">Griffe</span>':''}</div>
+    <div class="setlist"><span class="lbl">Sätze am ${esc(fmtShort(cur.date))}</span>${setsOf.length?setsOf.map(st=>`<span class="setchip">${esc(setStr(st))}</span>`).join(''):'<span class="hint">Keine Sätze</span>'}${cur.e.weste?'<span class="tag">Weste</span>':''}${cur.e.griffe?'<span class="tag">Griffe</span>':''}${rirTag(cur.e)}</div>
     <div class="stats">
       <div class="stat"><span class="lbl">Letztes</span><b>${esc(fmtNum(last.v))}</b></div>
       <div class="stat"><span class="lbl">Bestwert</span><b>${esc(fmtNum(best))}</b></div>
@@ -493,7 +501,7 @@ function viewProg(){
   </div>
   ${body}
   ${S.showTbl?`<div class="tbl-wrap"><table><thead><tr><th>Datum</th><th>Sätze</th></tr></thead><tbody>
-    ${hist.slice().reverse().map(x=>`<tr><td>${esc(fmtShort(x.s.date))}</td><td>${esc((x.e.sets||[]).map(setStr).join(' · '))}${x.e.weste?'<span class="tag">Weste</span>':''}${x.e.griffe?'<span class="tag">Griffe</span>':''}</td></tr>`).join('')}
+    ${hist.slice().reverse().map(x=>`<tr><td>${esc(fmtShort(x.s.date))}</td><td>${esc((x.e.sets||[]).map(setStr).join(' · '))}${x.e.weste?'<span class="tag">Weste</span>':''}${x.e.griffe?'<span class="tag">Griffe</span>':''}${rirTag(x.e)}</td></tr>`).join('')}
   </tbody></table></div>`:`<div style="margin-top:14px"><button class="link" data-act="showTbl">Alle ${hist.length} Einträge anzeigen</button></div>`}`;
 }
 
@@ -602,7 +610,7 @@ function restoreView(){
 /* Übung umbenennen oder mit einer anderen zusammenführen */
 function renameInDraft(from,to){
   const d=S.draft;if(!d)return;const out=[];
-  for(const x of d.exercises){if(x.name===from)x.name=to;const t=out.find(y=>y.name===x.name);if(t){t.sets=t.sets.concat(x.sets);t.weste=t.weste||x.weste;t.griffe=t.griffe||x.griffe}else out.push(x)}
+  for(const x of d.exercises){if(x.name===from)x.name=to;const t=out.find(y=>y.name===x.name);if(t){t.sets=t.sets.concat(x.sets);t.weste=t.weste||x.weste;t.griffe=t.griffe||x.griffe;if(t.rir==null&&x.rir!=null)t.rir=x.rir}else out.push(x)}
   d.exercises=out;persistDraft();
 }
 function runRename(){
@@ -821,6 +829,7 @@ document.addEventListener('click',async ev=>{
     case 'showTbl':S.showTbl=true;render();break;
     case 'cyc':{const e=d.exercises[ei];const vals=['',...weightKinds(e.name).text];const cur=vals.indexOf(e.sets[si].w);e.sets[si].w=vals[(cur+1)%vals.length];persistDraft();
       b.textContent=e.sets[si].w||'wählen';b.classList.toggle('on',!!e.sets[si].w);break}
+    case 'rir':{const e=d.exercises[ei],v=+b.dataset.v;e.rir=e.rir===v?null:v;persistDraft();render();break}
     case 'flag':{const e=d.exercises[ei];e[b.dataset.k]=!e[b.dataset.k];persistDraft();render();break}
     case 'copyW':{const e=d.exercises[ei];const last=lastFor(e.name,d.id,d.date);if(!last)break;
       last.ex.sets.forEach((s,j)=>{if(!e.sets[j])e.sets.push({w:'',r:''});e.sets[j].w=s.w||''});persistDraft();render();break}

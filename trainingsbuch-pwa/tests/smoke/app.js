@@ -363,6 +363,19 @@ const server = http.createServer((req, res) => {
   const dr9 = L9('tb_draft');
   ok(dr9.exercises[1].name === 'Trizepsdrücken' && dr9.exercises[1].sets.every(st => !st.r && !st.w && !st.done), '„Ja“ tauscht, die alten Sätze sind weg');
   ok(q9('#restbar').hidden, 'die Pause der getauschten Übung wird gestoppt');
+
+  console.log('Reserve (Wiederholungen bis zum Muskelversagen)');
+  c9('[data-act="rir"][data-ei="0"][data-v="2"]'); await tick();
+  ok(q9('[data-act="rir"][data-ei="0"][data-v="2"]').classList.contains('on') && /ideal/.test(q9('.ex[data-ei="0"] .rir .hint').textContent), 'Reserve 2 gewählt, Hinweis „ideal“');
+  c9('[data-act="rir"][data-ei="0"][data-v="2"]'); await tick();
+  ok(!q9('.rir .chip.on') && /Wie viele/.test(q9('.ex[data-ei="0"] .rir .hint').textContent), 'nochmal tippen nimmt die Reserve zurück');
+  c9('[data-act="rir"][data-ei="0"][data-v="1"]'); await tick();
+  t9(q9('input[data-ei="0"][data-si="0"][data-f="r"]'), '8'); await tick();
+  c9('[data-act="save"]'); await tick(100);
+  const saved9 = Object.values(L9('tb_sessions')).find(s => s.date !== '2026-10-01');
+  ok(saved9 && saved9.exercises[0].rir === 1 && !('rir' in (saved9.exercises[1] || {})), 'gespeichert: Reserve 1 nur an der Übung, bei der sie gewählt wurde');
+  ok(/Reserve 1/.test(w9.document.body.textContent), 'im Verlauf steht „Reserve 1“');
+  dom9.window.close();
   dom9.window.close();
 
   console.log('Verlauf: Kalender mit Trainingstagen');
